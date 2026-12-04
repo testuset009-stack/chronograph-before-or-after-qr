@@ -427,8 +427,9 @@ onChange={(e) => setPackVal(e.target.value as PackId)}
 className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 text-base font-bold text-[#F3E8DC]"
 >
 <option value="all">{t.packAll}</option>
-<option value="pop_nostalgia">{t.packPop}</option>
-<option value="history_science">{t.packHistory}</option>
+<option value="dnipro">{t.packPop}</option>
+<option value="beer">{t.packHistory}</option>
+<option value="inventions_facts">{t.packScience}</option>
 <option value="custom">{t.packCustom}</option>
 </select>
 </div>
@@ -598,7 +599,7 @@ className="grid gap-3 sm:grid-cols-12"
 >
 <input
 type="number"
-min={1000}
+min={800}
 max={2030}
 value={cardYear}
 onChange={(e) => setCardYear(e.target.value)}

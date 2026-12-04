@@ -1,0 +1,1010 @@
+[
+  {
+    "id": "dnp-01",
+    "year": 870,
+    "category": "dnipro",
+    "title_uk": "Заснування візантійського монастиря на Монастирському острові",
+    "title_en": "Byzantine Monastery Founded on Monastyrskyi Island",
+    "fact_uk": "За літописною традицією острів посеред Дніпра став прихистком для мандрівників на шляху «із варягів у греки».",
+    "fact_en": "According to chronicle tradition, the island in Dnipro sheltered travelers along the river trade route from the Varangians to the Greeks."
+  },
+  {
+    "id": "dnp-02",
+    "year": 1635,
+    "category": "dnipro",
+    "title_uk": "Будівництво фортеці Кодак над Дніпровими порогами",
+    "title_en": "Construction of Kodak Fortress Above the Dnipro Rapids",
+    "fact_uk": "Фортецю звели за проєктом французького інженера Ґійома де Боплана, але вже того ж року її штурмом взяв Іван Сулима.",
+    "fact_en": "Designed by French engineer Guillaume de Beauplan, the fortress was stormed that very same year by Cossack leader Ivan Sulyma."
+  },
+  {
+    "id": "dnp-03",
+    "year": 1645,
+    "category": "dnipro",
+    "title_uk": "Перша згадка козацького містечка Новий Кодак",
+    "title_en": "First Mention of Cossack Town Novyi Kodak",
+    "fact_uk": "Новий Кодак був адміністративним центром Кодацької паланки Війська Запорозького і мав власну переправу через Дніпро.",
+    "fact_en": "Novyi Kodak served as the administrative hub of the Kodak Palanka of the Zaporozhian Cossacks with a vital river crossing."
+  },
+  {
+    "id": "dnp-04",
+    "year": 1648,
+    "category": "dnipro",
+    "title_uk": "Козаки Богдана Хмельницького здобувають фортецю Кодак",
+    "title_en": "Bohdan Khmelnytsky’s Cossacks Capture Kodak Fortress",
+    "fact_uk": "Після тривалої облоги гарнізон фортеці капітулював, відкривши козакам вільний шлях уздовж усього Дніпра.",
+    "fact_en": "After a protracted siege, the fortress garrison surrendered, opening free river passage along the Dnipro for the Cossacks."
+  },
+  {
+    "id": "dnp-05",
+    "year": 1776,
+    "category": "dnipro",
+    "title_uk": "Заснування міста на березі Дніпра (початково Катеринослав)",
+    "title_en": "Founding of the City on the Dnipro (Originally Katerynoslav)",
+    "fact_uk": "Спочатку місто заклали на лівобережній річці Кільчень, але через часті повені невдовзі перенесли на високий правий берег Дніпра.",
+    "fact_en": "The city was first laid out on the low-lying Kilchen River before frequent floods prompted its relocation to the high right bank."
+  },
+  {
+    "id": "dnp-06",
+    "year": 1787,
+    "category": "dnipro",
+    "title_uk": "Закладання першого каменю Преображенського собору в Дніпрі",
+    "title_en": "Cornerstone Laid for Transfiguration Cathedral in Dnipro",
+    "fact_uk": "Спершу храм планували вищим за собор Святого Петра у Римі, але згодом збудували у значно компактнішому варіанті.",
+    "fact_en": "Originally planned to rival St. Peter’s Basilica in Rome in size, it was eventually completed on a much more modest scale."
+  },
+  {
+    "id": "dnp-07",
+    "year": 1790,
+    "category": "dnipro",
+    "title_uk": "Завершення будівництва Потьомкінського палацу (Палацу студентів)",
+    "title_en": "Completion of Potemkin Palace (Palace of Students)",
+    "fact_uk": "Зведений у парку Шевченка класицистичний палац є найстарішою кам’яною будівлею, що збереглася у Дніпрі.",
+    "fact_en": "Standing in Shevchenko Park, this classical mansion remains the oldest surviving stone building in Dnipro."
+  },
+  {
+    "id": "dnp-08",
+    "year": 1794,
+    "category": "dnipro",
+    "title_uk": "Запуск першої суконної мануфактури в Дніпрі",
+    "title_en": "Opening of Dnipro’s First Cloth Manufactory",
+    "fact_uk": "Підприємство стало першим великим виробництвом міста й поклало початок його промисловій історії.",
+    "fact_en": "The textile mill became the city’s first major industrial enterprise, kicking off Dnipro’s long manufacturing legacy."
+  },
+  {
+    "id": "dnp-09",
+    "year": 1834,
+    "category": "dnipro",
+    "title_uk": "Відкриття першої публічної бібліотеки в Дніпрі",
+    "title_en": "Opening of Dnipro’s First Public Library",
+    "fact_uk": "Бібліотеку заснували за ініціативою місцевої громади, а її стартовий фонд налічував лише кілька сотень томів.",
+    "fact_en": "Founded through local civic initiative, the library opened its doors with only a few hundred volumes on its shelves."
+  },
+  {
+    "id": "dnp-10",
+    "year": 1849,
+    "category": "dnipro",
+    "title_uk": "Відкриття Громадського музею (нині музей Дмитра Яворницького)",
+    "title_en": "Opening of the Public Museum (Now Yavornytskyi Historical Museum)",
+    "fact_uk": "Це один із найстаріших музеїв України, де сьогодні зберігається найбільша у світі колекція кам’яних баб та козацьких реліквій.",
+    "fact_en": "One of Ukraine’s oldest museums, today housing the world’s largest collection of ancient steppe stone statues and Cossack relics."
+  },
+  {
+    "id": "dnp-11",
+    "year": 1873,
+    "category": "dnipro",
+    "title_uk": "Запуск парової броварні Фердинанда Ботте в Дніпрі",
+    "title_en": "Launch of Ferdinand Botte’s Steam Brewery in Dnipro",
+    "fact_uk": "Броварня на сучасному проспекті Яворницького стала символом пивної культури старого міста й працювала понад століття.",
+    "fact_en": "Built on today’s Yavornytskyi Avenue, Botte’s steam brewery anchored local brewing culture for more than a century."
+  },
+  {
+    "id": "dnp-12",
+    "year": 1884,
+    "category": "dnipro",
+    "title_uk": "Відкриття Амурського мосту та Катерининської залізниці",
+    "title_en": "Opening of the Amurskyi Bridge and Railway Across the Dnipro",
+    "fact_uk": "Двоярусний металевий міст завдовжки понад 1,2 км отримав золоту медаль на Всесвітній виставці в Парижі.",
+    "fact_en": "The two-tier steel bridge spanning over 1.2 km later won a gold medal at the Paris World’s Fair for its engineering."
+  },
+  {
+    "id": "dnp-13",
+    "year": 1887,
+    "category": "dnipro",
+    "title_uk": "Запуск Брянського металургійного заводу в Дніпрі",
+    "title_en": "Launch of the Bryansk Metallurgical Plant in Dnipro",
+    "fact_uk": "Завод миттєво перетворив провінційне місто на один із головних індустріальних центрів Східної Європи.",
+    "fact_en": "The steelworks rapidly transformed a quiet river town into one of Eastern Europe’s foremost industrial powerhouses."
+  },
+  {
+    "id": "dnp-14",
+    "year": 1897,
+    "category": "dnipro",
+    "title_uk": "Запуск першого електричного трамвая у Дніпрі",
+    "title_en": "First Electric Tram Launches in Dnipro",
+    "fact_uk": "Бельгійська компанія збудувала трамвайну мережу настільки швидко, що Дніпро отримав електротранспорт раніше за більшість столиць регіону.",
+    "fact_en": "Built by a Belgian syndicate, the electric tram network gave Dnipro modern transit ahead of most major cities in the region."
+  },
+  {
+    "id": "dnp-15",
+    "year": 1899,
+    "category": "dnipro",
+    "title_uk": "Заснування Вищого гірничого училища (Дніпровська політехніка)",
+    "title_en": "Founding of Higher Mining School (Dnipro University of Technology)",
+    "fact_uk": "Перший вищий навчальний заклад міста готував інженерів для шахт, металургії та залізниць усього краю.",
+    "fact_en": "The city’s first university trained generations of mining, metallurgy, and railway engineers across the region."
+  },
+  {
+    "id": "dnp-16",
+    "year": 1902,
+    "category": "dnipro",
+    "title_uk": "Дмитро Яворницький стає директором історичного музею Дніпра",
+    "title_en": "Dmytro Yavornytskyi Becomes Director of Dnipro Historical Museum",
+    "fact_uk": "За понад 30 років роботи легендарний історик збільшив колекцію музею з кількох тисяч до понад 80 тисяч експонатів.",
+    "fact_en": "Over three decades as director, the famed historian expanded the museum’s collection from a few thousand items to over 80,000."
+  },
+  {
+    "id": "dnp-17",
+    "year": 1905,
+    "category": "dnipro",
+    "title_uk": "Відкриття будівлі Головпоштамту на центральному проспекті Дніпра",
+    "title_en": "Opening of Dnipro’s Central Post Office Building",
+    "fact_uk": "Вишукана споруда в стилі модерн із високою вежею й досі є однією з найупізнаваніших пам’яток центру міста.",
+    "fact_en": "The ornate Art Nouveau building with its corner tower remains one of the most recognizable landmarks on the central avenue."
+  },
+  {
+    "id": "dnp-18",
+    "year": 1918,
+    "category": "dnipro",
+    "title_uk": "Заснування Дніпровського національного університету",
+    "title_en": "Founding of Oles Honchar Dnipro National University",
+    "fact_uk": "Університет розпочав роботу з чотирьох факультетів, а згодом став провідною кузнею фізиків і ракетних інженерів.",
+    "fact_en": "Opening with four faculties, the university later became a premier cradle for physicists and aerospace engineers."
+  },
+  {
+    "id": "dnp-19",
+    "year": 1926,
+    "category": "dnipro",
+    "title_uk": "Перейменування міста на Дніпропетровськ",
+    "title_en": "City Renamed Dnipropetrovsk",
+    "fact_uk": "Ця назва проіснувала рівно 90 років, поки у 2016 році місто не отримало коротке й природне ім’я Дніпро.",
+    "fact_en": "That name lasted exactly 90 years until parliament officially shortened the city’s name to Dnipro in 2016."
+  },
+  {
+    "id": "dnp-20",
+    "year": 1932,
+    "category": "dnipro",
+    "title_uk": "Відкриття Мерефо-Херсонського залізобетонного арочного мосту",
+    "title_en": "Opening of the Merefa–Kherson Arched Railway Bridge",
+    "fact_uk": "Унікальний вигнутий міст із 35 залізобетонних арок на момент відкриття був найдовшим арочним мостом у Європі.",
+    "fact_en": "Curving gracefully across the river on 35 reinforced-concrete arches, it was Europe’s longest arched bridge upon opening."
+  },
+  {
+    "id": "dnp-21",
+    "year": 1944,
+    "category": "dnipro",
+    "title_uk": "Заснування заводу «Південмаш» у Дніпрі",
+    "title_en": "Founding of Pivdenmash (Yuzhmash) Plant in Dnipro",
+    "fact_uk": "Починався як автомобільний завод, але незабаром став головним виробником космічних ракет-носіїв, супутників і тролейбусів.",
+    "fact_en": "Originally begun as an auto plant, it soon became a legendary manufacturer of orbital launch rockets, satellites, and trolleybuses."
+  },
+  {
+    "id": "dnp-22",
+    "year": 1954,
+    "category": "dnipro",
+    "title_uk": "Створення Конструкторського бюро «Південне» у Дніпрі",
+    "title_en": "Establishment of Pivdenne Design Office in Dnipro",
+    "fact_uk": "Інженери КБ «Південне» розробили знамениті космічні ракети «Зеніт», «Циклон» та понад 400 супутників.",
+    "fact_en": "Pivdenne engineers designed the renowned Zenit and Tsyklon space launchers along with more than 400 satellites."
+  },
+  {
+    "id": "dnp-23",
+    "year": 1966,
+    "category": "dnipro",
+    "title_uk": "Відкриття Центрального (Нового) мосту через Дніпро",
+    "title_en": "Opening of the Central (New) Bridge in Dnipro",
+    "fact_uk": "Міст завдовжки 1478 метрів напряму з’єднав правий і лівий береги та став головною транспортною артерією міста.",
+    "fact_en": "Stretching 1,478 meters, the bridge directly linked the right and left banks and became the city’s main traffic artery."
+  },
+  {
+    "id": "dnp-24",
+    "year": 1980,
+    "category": "dnipro",
+    "title_uk": "Відкриття будівлі Дніпровського цирку з куполом-шатром",
+    "title_en": "Opening of Dnipro’s Iconic Tent-Roof Circus Building",
+    "fact_uk": "Архітектор Павло Нірінберг створив єдиний у світі цирк із бетонним куполом у формі циркового шатра, що чудово гасить відлуння.",
+    "fact_en": "Architect Pavlo Nirinberg designed a one-of-a-kind concrete tent roof whose pleated geometry naturally eliminates arena echo."
+  },
+  {
+    "id": "dnp-25",
+    "year": 1995,
+    "category": "dnipro",
+    "title_uk": "Відкриття Дніпровського метрополітену",
+    "title_en": "Opening of the Dnipro Metro",
+    "fact_uk": "Лінія з шести станцій завдовжки 7,8 км зробила дніпровське метро одним із найкоротших метрополітенів на планеті.",
+    "fact_en": "With six stations spanning 7.8 km, Dnipro’s underground became famous as one of the shortest metro systems on Earth."
+  },
+  {
+    "id": "dnp-26",
+    "year": 2005,
+    "category": "dnipro",
+    "title_uk": "Реконструкція Січеславської Набережної — найдовшої у Європі",
+    "title_en": "Reconstruction of Dnipro’s Embankment — Europe’s Longest",
+    "fact_uk": "Оновлена набережна вздовж Дніпра простягається понад 23 кілометри й отримала знакові фонтани та скляну Кулю бажань.",
+    "fact_en": "Stretching over 23 km along the river, the renewed waterfront gained iconic fountains and the glass Sphere of Wishes."
+  },
+  {
+    "id": "dnp-27",
+    "year": 2012,
+    "category": "dnipro",
+    "title_uk": "Відкриття багатофункціонального комплексу «Менора» у Дніпрі",
+    "title_en": "Opening of the Menorah Center in Dnipro",
+    "fact_uk": "Сім ступінчастих веж комплексу оздоблені єрусалимським каменем і утворюють найбільший у світі єврейський громадський центр.",
+    "fact_en": "Its seven stepped towers clad in Jerusalem stone form the largest Jewish community and cultural center in the world."
+  },
+  {
+    "id": "dnp-28",
+    "year": 2016,
+    "category": "dnipro",
+    "title_uk": "Офіційне перейменування міста на Дніпро",
+    "title_en": "City Officially Renamed to Dnipro",
+    "fact_uk": "19 травня Верховна Рада закріпила коротку назву, якою самі містяни користувалися в розмовній мові вже десятки років.",
+    "fact_en": "On May 19, parliament made official the crisp name locals had already been using in everyday speech for decades."
+  },
+  {
+    "id": "beer-01",
+    "year": 822,
+    "category": "beer",
+    "title_uk": "Перша письмова згадка використання хмелю у пивоварінні",
+    "title_en": "First Documented Mention of Hops in Brewing",
+    "fact_uk": "Абат Адалард із монастиря Корбі у Франції записав правила збору хмелю для пива — до того напій приправляли травами грюйт.",
+    "fact_en": "Abbot Adalhard of Corbie Abbey recorded rules for gathering hops to brew beer, before which brewers used herbal gruit blends."
+  },
+  {
+    "id": "beer-02",
+    "year": 993,
+    "category": "beer",
+    "title_uk": "Заснування Бржевновської монастирської броварні у Празі",
+    "title_en": "Founding of Břevnov Monastery Brewery in Prague",
+    "fact_uk": "Бенедиктинський монастир у Празі став колискою чеської пивоварної традиції, яка налічує вже понад тисячу років.",
+    "fact_en": "The Benedictine abbey in Prague anchored Czech brewing tradition, which has endured for over a thousand years."
+  },
+  {
+    "id": "beer-03",
+    "year": 1040,
+    "category": "beer",
+    "title_uk": "Заснування баварської броварні Weihenstephan",
+    "title_en": "Founding of Weihenstephan Abbey Brewery in Bavaria",
+    "fact_uk": "Офіційна ліцензія на пивоваріння зробила Weihenstephan найстарішою безперервно діючою броварнею у світі.",
+    "fact_en": "Granted an official brewing license in 1040, Weihenstephan holds the title of the world’s oldest continuously operating brewery."
+  },
+  {
+    "id": "beer-04",
+    "year": 1155,
+    "category": "beer",
+    "title_uk": "Гільдеґарда Бінгенська описує хміль як консервант для пива",
+    "title_en": "Hildegard of Bingen Writes About Hops Preserving Beer",
+    "fact_uk": "Середньовічна вчена-черниця пояснила, що гіркота хмелю не дає пиву скисати та зберігає напій свіжим значно довше.",
+    "fact_en": "The medieval abbess and polymath noted that hops’ bitterness stops beer from spoiling and keeps it fresh far longer."
+  },
+  {
+    "id": "beer-05",
+    "year": 1384,
+    "category": "beer",
+    "title_uk": "Перша згадка про цех пивоварів у Львові",
+    "title_en": "First Record of the Brewers’ Guild in Lviv",
+    "fact_uk": "У міських книгах Львова згадується пивовар Ганко Клепер — саме на честь його броварні назвали місцевість Клепарів.",
+    "fact_en": "Lviv city ledgers record brewer Hanko Kleper, whose historic brewery gave its name to the city’s Klepariv district."
+  },
+  {
+    "id": "beer-06",
+    "year": 1420,
+    "category": "beer",
+    "title_uk": "Перші згадки холодного бродіння лагера в Баварії",
+    "title_en": "Earliest Records of Cold-Fermented Lager in Bavaria",
+    "fact_uk": "Баварські пивовари почали витримувати пиво в холодних альпійських печерах — слово «lagern» означає «зберігати».",
+    "fact_en": "Bavarian brewers began conditioning beer in chilly alpine caves — the word 'lagern' literally means 'to store.'"
+  },
+  {
+    "id": "beer-07",
+    "year": 1516,
+    "category": "beer",
+    "title_uk": "Ухвалення баварського Закону про чистоту пива (Reinheitsgebot)",
+    "title_en": "Bavaria Enacts the Reinheitsgebot Beer Purity Law",
+    "fact_uk": "Закон дозволяв варити пиво лише з води, ячменю та хмелю — про існування дріжджів людство тоді ще навіть не знало.",
+    "fact_en": "The decree restricted beer to water, barley, and hops — yeast wasn’t listed because people didn’t yet know it existed."
+  },
+  {
+    "id": "beer-08",
+    "year": 1589,
+    "category": "beer",
+    "title_uk": "Заснування королівської пивоварні Hofbräuhaus у Мюнхені",
+    "title_en": "Founding of Munich’s Famous Hofbräuhaus",
+    "fact_uk": "Герцог Вільгельм V заснував її, бо придворним не подобалося місцеве пиво і його доводилося дорого везти з Саксонії.",
+    "fact_en": "Duke Wilhelm V founded it because his royal court disliked local Munich beer and spent a fortune importing barrels from Saxony."
+  },
+  {
+    "id": "beer-09",
+    "year": 1620,
+    "category": "beer",
+    "title_uk": "Паломники «Мейфлауера» висаджуються у Плімуті через нестачу пива",
+    "title_en": "Mayflower Pilgrims Land at Plymouth Running Out of Beer",
+    "fact_uk": "У судновому журналі прямо записали, що капітан відмовився пливти далі до Вірджинії, бо запаси пива для екіпажу майже вичерпалися.",
+    "fact_en": "The voyage journal explicitly notes they stopped short of Virginia largely because the ship’s beer supply was nearly gone."
+  },
+  {
+    "id": "beer-10",
+    "year": 1715,
+    "category": "beer",
+    "title_uk": "Заснування Львівської броварні монахами-єзуїтами",
+    "title_en": "Jesuit Monks Found the Lviv Brewery (Lvivske)",
+    "fact_uk": "Перша промислова броварня на українських землях отримала право варити пиво від графа Станіслава Потоцького.",
+    "fact_en": "Ukraine’s first industrial-scale brewery received its charter in Lviv from Count Stanisław Potocki."
+  },
+  {
+    "id": "beer-11",
+    "year": 1722,
+    "category": "beer",
+    "title_uk": "Народження стилю темного пива «портер» у Лондоні",
+    "title_en": "Birth of the Dark Porter Beer Style in London",
+    "fact_uk": "Назва походить від лондонських вантажників (porters), які обожнювали це ситне темне пиво після важкої зміни в порту.",
+    "fact_en": "The style took its name from London’s street and river porters, who favored the hearty dark ale after grueling shifts."
+  },
+  {
+    "id": "beer-12",
+    "year": 1759,
+    "category": "beer",
+    "title_uk": "Артур Гіннес підписує оренду броварні в Дубліні на 9000 років",
+    "title_en": "Arthur Guinness Signs a 9,000-Year Brewery Lease in Dublin",
+    "fact_uk": "За умовами контракту річна плата становила всього 45 фунтів, а сама броварня St. James’s Gate стала світовою легендою.",
+    "fact_en": "The lease fixed annual rent at just 45 pounds for St. James’s Gate Brewery, which grew into a global stout icon."
+  },
+  {
+    "id": "beer-13",
+    "year": 1796,
+    "category": "beer",
+    "title_uk": "Перші морські партії сильно охмеленого елю до Індії (IPA)",
+    "title_en": "First Shipments of Heavily Hopped Pale Ale to India (IPA)",
+    "fact_uk": "Додатковий хміль і вища міцність допомагали елю пережити багатомісячне плавання навколо Африки в спекотному трюмі.",
+    "fact_en": "Extra hops and slightly higher alcohol helped pale ale survive months-long sea voyages around Africa in warm ship holds."
+  },
+  {
+    "id": "beer-14",
+    "year": 1810,
+    "category": "beer",
+    "title_uk": "Перший в історії фестиваль Октоберфест у Мюнхені",
+    "title_en": "First-Ever Oktoberfest Held in Munich",
+    "fact_uk": "Свято почалося зі скачок на честь весілля кронпринца Людвіга й так сподобалося баварцям, що стало щорічним пивним фестивалем.",
+    "fact_en": "It began as horse races celebrating Crown Prince Ludwig’s wedding and proved so popular it evolved into the world’s largest beer festival."
+  },
+  {
+    "id": "beer-15",
+    "year": 1842,
+    "category": "beer",
+    "title_uk": "Йозеф Ґролль варить у Пльзені перший золотистий пілснер",
+    "title_en": "Josef Groll Brews the World’s First Golden Pilsner in Plzeň",
+    "fact_uk": "Прозоре золотисте пиво настільки вразило публіку, звиклу до каламутного темного елю, що змінило світовий ринок назавжди.",
+    "fact_en": "Crystal-clear golden lager stunned drinkers accustomed to murky dark ales and reshaped global brewing forever."
+  },
+  {
+    "id": "beer-16",
+    "year": 1857,
+    "category": "beer",
+    "title_uk": "Луї Пастер доводить, що пиво зброджують живі дріжджі",
+    "title_en": "Louis Pasteur Proves Living Yeast Drives Beer Fermentation",
+    "fact_uk": "До відкриття Пастера вважали, що бродіння є суто хімічною реакцією, а пивовари називали дріжджі «Божим дивом».",
+    "fact_en": "Before Pasteur’s proof, fermentation was seen as pure chemistry, and older brewers simply called yeast 'Godisgood.'"
+  },
+  {
+    "id": "beer-17",
+    "year": 1873,
+    "category": "beer",
+    "title_uk": "Карл фон Лінде створює холодильну машину для пивоварень",
+    "title_en": "Carl von Linde Builds Ammonia Refrigeration for Breweries",
+    "fact_uk": "Механічне охолодження звільнило броварні від заготівлі річкового льоду взимку й дозволило варити лагер цілий рік.",
+    "fact_en": "Mechanical refrigeration ended reliance on winter river ice and allowed breweries to ferment crisp lagers year-round."
+  },
+  {
+    "id": "beer-18",
+    "year": 1876,
+    "category": "beer",
+    "title_uk": "Луї Пастер публікує «Дослідження про пиво» і метод пастеризації",
+    "title_en": "Pasteur Publishes 'Studies on Beer' and Beer Pasteurization",
+    "fact_uk": "М’яке нагрівання дозволило перевозити пляшкове пиво на тисячі кілометрів без псування смаку.",
+    "fact_en": "Gentle heat treatment made it possible for bottled beer to travel thousands of miles without spoiling."
+  },
+  {
+    "id": "beer-19",
+    "year": 1883,
+    "category": "beer",
+    "title_uk": "У лабораторії Carlsberg виділяють першу чисту культуру дріжджів",
+    "title_en": "Carlsberg Lab Isolates the First Pure Lager Yeast Strain",
+    "fact_uk": "Еміль Крістіан Гансен подарував відкриття всьому світу безкоштовно, врятувавши світові броварні від «пивної хвороби».",
+    "fact_en": "Emil Christian Hansen shared the pure yeast breakthrough with breweries worldwide for free, ending chronic spoiled batches."
+  },
+  {
+    "id": "beer-20",
+    "year": 1892,
+    "category": "beer",
+    "title_uk": "Вільям Пейнтер патентує металеву кронен-пробку для пляшок",
+    "title_en": "William Painter Patents the Crown Cork Bottle Cap",
+    "fact_uk": "Одноразова бляшана кришка з 21 зубчиком виявилася настільки вдалою, що майже без змін використовується досі.",
+    "fact_en": "His disposable crimped metal cap proved so airtight and inexpensive that its core design has barely changed since."
+  },
+  {
+    "id": "beer-21",
+    "year": 1920,
+    "category": "beer",
+    "title_uk": "Початок «Сухого закону» у США",
+    "title_en": "Prohibition Begins Across the United States",
+    "fact_uk": "Щоб вижити за 13 років заборони, американські броварні виробляли морозиво, сир, солодовий сироп і навіть керамічну плитку.",
+    "fact_en": "To survive the 13-year ban, major American breweries pivoted to making ice cream, cheese, malt syrup, and even ceramic tiles."
+  },
+  {
+    "id": "beer-22",
+    "year": 1935,
+    "category": "beer",
+    "title_uk": "У США вперше у світі продають пиво в металевих банках",
+    "title_en": "First Commercial Canned Beer Goes on Sale",
+    "fact_uk": "Перші бляшані банки Krueger не мали язичка — до них додавали спеціальний металевий ключ, щоб пробивати трикутні отвори.",
+    "fact_en": "Early Krueger steel cans had flat tops and came with a sharp church-key opener to punch triangular pouring holes."
+  },
+  {
+    "id": "beer-23",
+    "year": 1959,
+    "category": "beer",
+    "title_uk": "Guinness запускає азотну подачу пива з кремовою піною",
+    "title_en": "Guinness Introduces Nitrogen-Dispensed Draught Stout",
+    "fact_uk": "Математик Майкл Еш розробив систему суміші азоту й вуглекислоти, що створила фірмовий «лавинний» ефект піни в келиху.",
+    "fact_en": "Mathematician Michael Ash engineered a nitrogen-CO2 gas blend that produced Guinness’s signature cascading creamy head."
+  },
+  {
+    "id": "beer-24",
+    "year": 1965,
+    "category": "beer",
+    "title_uk": "Фріц Мейтаг рятує Anchor Brewing і дає старт крафтовому пиву",
+    "title_en": "Fritz Maytag Buys Anchor Brewing, Sparking Craft Beer",
+    "fact_uk": "Коли броварня у Сан-Франциско була на межі закриття, молодий підприємець викупив її й відродив ремісничі стилі пива.",
+    "fact_en": "Rescuing a tiny failing San Francisco brewery, Maytag revived traditional small-batch brewing and inspired modern craft beer."
+  },
+  {
+    "id": "beer-25",
+    "year": 1978,
+    "category": "beer",
+    "title_uk": "Легалізація домашнього пивоваріння у США",
+    "title_en": "Homebrewing Legalized Across the United States",
+    "fact_uk": "Закон Джиммі Картера дозволив ентузіастам варити пиво на власній кухні — саме звідти виросли тисячі крафтових броварень.",
+    "fact_en": "Signed by Jimmy Carter, the bill let kitchen brewers experiment legally — launching thousands of future craft breweries."
+  },
+  {
+    "id": "beer-26",
+    "year": 1988,
+    "category": "beer",
+    "title_uk": "Патент на азотну капсулу (віджет) всередині пивних банок",
+    "title_en": "Guinness Patents the Floating Nitrogen Widget in Cans",
+    "fact_uk": "Пластикова кулька всередині банки під тиском випускає азот у момент відкриття, повторюючи текстуру розливного стауту вдома.",
+    "fact_en": "The tiny hollow plastic sphere vents pressurized nitrogen the instant the tab pops, recreating pub-style draught foam at home."
+  },
+  {
+    "id": "beer-27",
+    "year": 2004,
+    "category": "beer",
+    "title_uk": "У Вермонті зварено перший мутний соковитий New England IPA",
+    "title_en": "First Hazy New England IPA Brewed in Vermont",
+    "fact_uk": "Пивовар Джон Кімміч зварив культовий Heady Topper, який зробив каламутне тропічне пиво головним хітом крафтових барів.",
+    "fact_en": "Brewer John Kimmich’s cult hit Heady Topper turned hazy, tropical-hopped IPAs into the defining craft bar craze."
+  },
+  {
+    "id": "beer-28",
+    "year": 2015,
+    "category": "beer",
+    "title_uk": "Стрімкий старт нової хвилі українського крафтового пива",
+    "title_en": "Rise of Ukraine’s Modern Craft Beer Wave",
+    "fact_uk": "Цього року майже одночасно запрацювали знакові незалежні броварні Varvar, «Правда» та «Ципа», що підкорили європейські конкурси.",
+    "fact_en": "Independent Ukrainian pioneers like Varvar, Pravda, and Tsypa surged onto the scene and soon began winning European beer awards."
+  },
+  {
+    "id": "inv-01",
+    "year": 800,
+    "category": "inventions_facts",
+    "title_uk": "Коронація Карла Великого та поширення малих літер у письмі",
+    "title_en": "Charlemagne Crowned & Lowercase Carolingian Script Spreads",
+    "fact_uk": "Каролінзький мінускул вперше запровадив чіткі малі літери та пробіли між словами, зробивши читання в рази швидшим.",
+    "fact_en": "Carolingian minuscule standardized clear lowercase letters and word spacing, making manuscripts dramatically easier to read."
+  },
+  {
+    "id": "inv-02",
+    "year": 850,
+    "category": "inventions_facts",
+    "title_uk": "Китайські алхіміки випадково винаходять порох",
+    "title_en": "Chinese Alchemists Accidentally Invent Gunpowder",
+    "fact_uk": "Шукаючи еліксир безсмертя із селітри, сірки та вугілля, вчені династії Тан отримали вибухову суміш для перших феєрверків.",
+    "fact_en": "Searching for an elixir of immortality from saltpeter, sulfur, and charcoal, Tang scholars instead discovered fireworks and gunpowder."
+  },
+  {
+    "id": "inv-03",
+    "year": 859,
+    "category": "inventions_facts",
+    "title_uk": "Заснування університету Аль-Карауїн у Марокко",
+    "title_en": "Founding of Al-Qarawiyyin University in Morocco",
+    "fact_uk": "Заснований Фатімою аль-Фіхрі в місті Фес заклад визнаний ЮНЕСКО найстарішим безперервно діючим університетом світу.",
+    "fact_en": "Founded by Fatima al-Fihri in Fez, it is recognized by UNESCO as the oldest continually operating university on Earth."
+  },
+  {
+    "id": "inv-04",
+    "year": 988,
+    "category": "inventions_facts",
+    "title_uk": "Хрещення Київської Русі князем Володимиром",
+    "title_en": "Baptism of Kyivan Rus by Prince Volodymyr",
+    "fact_uk": "Разом із новою вірою на землях Русі активно поширилися книгописання, кам’яна архітектура та перші школи.",
+    "fact_en": "Alongside Christianity, the adoption accelerated literacy, manuscript copying, stone architecture, and early schooling across Rus."
+  },
+  {
+    "id": "inv-05",
+    "year": 1054,
+    "category": "inventions_facts",
+    "title_uk": "Спалах наднової зорі, що утворила Крабоподібну туманність",
+    "title_en": "Supernova Explosion Creates the Crab Nebula",
+    "fact_uk": "Нова яскрава зоря була настільки потужною, що астрономи в Азії та Європі бачили її навіть серед білого дня протягом 23 діб.",
+    "fact_en": "The stellar blast shone so brightly that skywatchers across Asia and Europe saw it in broad daylight for 23 straight days."
+  },
+  {
+    "id": "inv-06",
+    "year": 1088,
+    "category": "inventions_facts",
+    "title_uk": "Заснування Болонського університету — найстарішого в Європі",
+    "title_en": "Founding of the University of Bologna",
+    "fact_uk": "Цікаво, що спочатку університетом керували самі студенти — саме вони наймали професорів і навіть могли їх штрафувати за запізнення.",
+    "fact_en": "Remarkably, student guilds originally ran the university, hiring professors themselves and fining them for being late."
+  },
+  {
+    "id": "inv-07",
+    "year": 1185,
+    "category": "inventions_facts",
+    "title_uk": "Перші задокументовані вітряні млини у Західній Європі",
+    "title_en": "First Documented Windmills in Western Europe",
+    "fact_uk": "Поява вітряків дозволила молоти зерно й відкачувати воду навіть там, де не було швидких річок для водяних коліс.",
+    "fact_en": "Post-mill windmills let medieval towns grind grain and drain fields even far away from fast-flowing rivers."
+  },
+  {
+    "id": "inv-08",
+    "year": 1286,
+    "category": "inventions_facts",
+    "title_uk": "Винахід перших окулярів для зору в Італії",
+    "title_en": "Invention of Eyeglasses in Northern Italy",
+    "fact_uk": "Перші окуляри не мали дужок — їх тримали рукою або затискали на переніссі, але вони подвоїли кар’єру ремісників і писарів.",
+    "fact_en": "Early spectacles had no earpieces and perched on the nose, yet they doubled the working lives of scribes and artisans."
+  },
+  {
+    "id": "inv-09",
+    "year": 1348,
+    "category": "inventions_facts",
+    "title_uk": "Заснування Карлового університету у Празі",
+    "title_en": "Founding of Charles University in Prague",
+    "fact_uk": "Перший університет у Центральній Європі швидко став центром науки, астрономії та книгодрукування регіону.",
+    "fact_en": "Central Europe’s very first university quickly grew into a beacon of scholarship, astronomy, and debate."
+  },
+  {
+    "id": "inv-10",
+    "year": 1440,
+    "category": "inventions_facts",
+    "title_uk": "Йоганн Гутенберг винаходить друкарський верстат",
+    "title_en": "Johannes Gutenberg Invents the Printing Press",
+    "fact_uk": "Рухомий металевий шрифт здешевив книги у сотні разів і запустив справжній інформаційний вибух у Європі.",
+    "fact_en": "Movable metal type slashed the price of books dramatically and ignited Europe’s first true information revolution."
+  },
+  {
+    "id": "inv-11",
+    "year": 1492,
+    "category": "inventions_facts",
+    "title_uk": "Перша експедиція Христофора Колумба досягає Америки",
+    "title_en": "Christopher Columbus Reaches the Americas",
+    "fact_uk": "Колумб до кінця життя залишався переконаним, що відкрив короткий західний морський шлях до островів Азії.",
+    "fact_en": "Until his dying day, Columbus remained convinced he had found a western ocean shortcut to the islands of Asia."
+  },
+  {
+    "id": "inv-12",
+    "year": 1503,
+    "category": "inventions_facts",
+    "title_uk": "Леонардо да Вінчі починає писати «Мону Лізу»",
+    "title_en": "Leonardo da Vinci Begins Painting the 'Mona Lisa'",
+    "fact_uk": "Художник так і не віддав портрет замовнику, а возив його із собою до Франції та роками наносив тонкі шари фарби.",
+    "fact_en": "Leonardo never delivered the portrait to its patron, carrying it to France and refining its subtle glazes for years."
+  },
+  {
+    "id": "inv-13",
+    "year": 1543,
+    "category": "inventions_facts",
+    "title_uk": "Миколай Коперник публікує геліоцентричну модель Всесвіту",
+    "title_en": "Copernicus Publishes the Heliocentric Model",
+    "fact_uk": "Ідея, що Земля обертається навколо Сонця, побачила світ буквально на смертному ложі вченого.",
+    "fact_en": "His revolutionary claim that Earth orbits the Sun was reportedly placed in his hands right before his death."
+  },
+  {
+    "id": "inv-14",
+    "year": 1582,
+    "category": "inventions_facts",
+    "title_uk": "Запровадження григоріанського календаря",
+    "title_en": "Introduction of the Gregorian Calendar",
+    "fact_uk": "Щоб виправити накопичену за століття похибку, у жовтні 1582 року одразу після 4-го числа настало 15 жовтня.",
+    "fact_en": "To fix centuries of calendar drift, October 4, 1582 was immediately followed the next morning by October 15."
+  },
+  {
+    "id": "inv-15",
+    "year": 1608,
+    "category": "inventions_facts",
+    "title_uk": "Винахід першого телескопа-рефрактора в Нідерландах",
+    "title_en": "Invention of the Refracting Telescope in the Netherlands",
+    "fact_uk": "Оптик Ганс Ліпперсгей подав заявку на патент «приладу, щоб бачити далеке так, ніби воно поруч».",
+    "fact_en": "Spectacle maker Hans Lippershey filed a patent for an instrument 'for seeing things far away as if they were nearby.'"
+  },
+  {
+    "id": "inv-16",
+    "year": 1610,
+    "category": "inventions_facts",
+    "title_uk": "Галілео Галілей відкриває супутники Юпітера",
+    "title_en": "Galileo Discovers the Moons of Jupiter",
+    "fact_uk": "Чотири яскраві крапки, що кружляли навколо іншої планети, остаточно зруйнували уявлення, ніби все обертається навколо Землі.",
+    "fact_en": "Spotting four bright moons circling another planet shattered the ancient belief that everything orbits Earth."
+  },
+  {
+    "id": "inv-17",
+    "year": 1642,
+    "category": "inventions_facts",
+    "title_uk": "Блез Паскаль створює механічний калькулятор «Паскаліну»",
+    "title_en": "Blaise Pascal Builds the Mechanical Calculator",
+    "fact_uk": "19-річний математик змайстрував латунну машину із шестернями, щоб допомогти батькові-податківцю з нескінченними підрахунками.",
+    "fact_en": "At just 19, Pascal built the geared brass adding machine to spare his tax-collector father endless manual arithmetic."
+  },
+  {
+    "id": "inv-18",
+    "year": 1665,
+    "category": "inventions_facts",
+    "title_uk": "Роберт Гук відкриває біологічні клітини під мікроскопом",
+    "title_en": "Robert Hooke Discovers Biological Cells",
+    "fact_uk": "Розглядаючи тонкий зріз корка, учений назвав крихітні комірки «клітинами» (cells), бо вони нагадали йому чернечі келії.",
+    "fact_en": "Peering at thin slices of cork, Hooke coined the term 'cells' because the tiny chambers reminded him of monastery rooms."
+  },
+  {
+    "id": "inv-19",
+    "year": 1687,
+    "category": "inventions_facts",
+    "title_uk": "Ісаак Ньютон публікує закон всесвітнього тяжіння",
+    "title_en": "Isaac Newton Publishes 'Principia' and Gravity Laws",
+    "fact_uk": "Друк книги оплатив астроном Едмонд Галлей із власної кишені, бо Королівське товариство витратило бюджет на атлас риб.",
+    "fact_en": "Edmond Halley paid for the printing himself because the Royal Society had blown its entire budget on a book about fish."
+  },
+  {
+    "id": "inv-20",
+    "year": 1710,
+    "category": "inventions_facts",
+    "title_uk": "Ухвалення Конституції Пилипа Орлика",
+    "title_en": "Adoption of the Constitution of Pylyp Orlyk",
+    "fact_uk": "Документ закріпив ідею розподілу влади між гетьманом, радою та судом за десятиліття до більшості європейських конституцій.",
+    "fact_en": "The Ukrainian Cossack pact set out checks between executive, council, and judiciary decades before most European charters."
+  },
+  {
+    "id": "inv-21",
+    "year": 1712,
+    "category": "inventions_facts",
+    "title_uk": "Томас Ньюкомен запускає першу практичну парову машину",
+    "title_en": "Thomas Newcomen Builds the First Practical Steam Engine",
+    "fact_uk": "Перший паровий насос відкачував воду із затоплених англійських вугільних шахт і дав старт епосі пари.",
+    "fact_en": "Installed to pump floodwater out of English coal mines, his atmospheric engine kick-started the age of steam."
+  },
+  {
+    "id": "inv-22",
+    "year": 1769,
+    "category": "inventions_facts",
+    "title_uk": "Джеймс Ватт патентує вдосконалений паровий двигун",
+    "title_en": "James Watt Patents the Separate-Condenser Steam Engine",
+    "fact_uk": "Винахід Ватта скоротив витрату вугілля вчетверо й запустив світову промислову революцію, а на його честь назвали одиницю потужності.",
+    "fact_en": "Watt’s condenser slashed fuel use by three-quarters, fueling the Industrial Revolution and giving his name to the unit of power."
+  },
+  {
+    "id": "inv-23",
+    "year": 1783,
+    "category": "inventions_facts",
+    "title_uk": "Перший політ повітряної кулі братів Монгольф’є",
+    "title_en": "First Montgolfier Hot-Air Balloon Flight",
+    "fact_uk": "Перед людьми в небо над Версалем запустили вівцю, качку та півня — щоб перевірити, чи можна дихати на висоті.",
+    "fact_en": "Before risking human pilots, the brothers sent a sheep, a duck, and a rooster aloft over Versailles to test high-altitude air."
+  },
+  {
+    "id": "inv-24",
+    "year": 1796,
+    "category": "inventions_facts",
+    "title_uk": "Едвард Дженнер створює першу у світі вакцину (проти віспи)",
+    "title_en": "Edward Jenner Creates the World’s First Vaccine",
+    "fact_uk": "Слово «вакцина» походить від латинського vacca (корова), адже лікар помітив імунітет у доярок після коров’ячої віспи.",
+    "fact_en": "The word 'vaccine' comes from Latin 'vacca' (cow), inspired by Jenner noticing milkmaids’ immunity after mild cowpox."
+  },
+  {
+    "id": "inv-25",
+    "year": 1800,
+    "category": "inventions_facts",
+    "title_uk": "Алессандро Вольта винаходить першу електричну батарейку",
+    "title_en": "Alessandro Volta Invents the First Electric Battery",
+    "fact_uk": "Стовп із цинкових і мідних дисків уперше дав науковцям безперервний електричний струм, а одиницю напруги назвали «вольт».",
+    "fact_en": "His stacked zinc and copper discs delivered the first steady electric current, earning him the unit of voltage — the volt."
+  },
+  {
+    "id": "inv-26",
+    "year": 1804,
+    "category": "inventions_facts",
+    "title_uk": "Перша у світі поїздка паровоза по рейках",
+    "title_en": "First Steam Locomotive Journey on Rails",
+    "fact_uk": "Паровоз Річарда Тревітіка в Уельсі протягнув 10 тонн заліза і 70 сміливців зі швидкістю пішохода — 8 км/год.",
+    "fact_en": "Richard Trevithick’s locomotive in Wales hauled 10 tons of iron and 70 brave passengers at a brisk walking pace of 8 km/h."
+  },
+  {
+    "id": "inv-27",
+    "year": 1826,
+    "category": "inventions_facts",
+    "title_uk": "Зроблено найстарішу у світі фотографію, що збереглася",
+    "title_en": "World’s Oldest Surviving Photograph Captured by Niépce",
+    "fact_uk": "Щоб зафіксувати вид із вікна на олов’яній пластині, Жозефу Ньєпсу знадобилася витримка тривалістю близько восьми годин.",
+    "fact_en": "Capturing the view outside his window onto a pewter plate required Joseph Nicéphore Niépce an exposure of roughly eight hours."
+  },
+  {
+    "id": "inv-28",
+    "year": 1839,
+    "category": "inventions_facts",
+    "title_uk": "Чарльз Гудьїр випадково відкриває вулканізацію гуми",
+    "title_en": "Charles Goodyear Accidentally Discovers Vulcanized Rubber",
+    "fact_uk": "Винахідник упустив каучук із сіркою на гарячу піч і отримав міцну гуму, без якої не було б автомобільних шин і шлангів.",
+    "fact_en": "Dropping rubber mixed with sulfur onto a hot stove produced durable weatherproof rubber — making tires and hoses possible."
+  },
+  {
+    "id": "inv-29",
+    "year": 1840,
+    "category": "inventions_facts",
+    "title_uk": "Вихід першого видання «Кобзаря» Тараса Шевченка",
+    "title_en": "First Edition of Taras Shevchenko’s 'Kobzar' Published",
+    "fact_uk": "Перша збірка містила всього вісім поезій, але назавжди визначила голос і звучання сучасної української літератури.",
+    "fact_en": "That slim debut contained just eight poems, yet it forever shaped the voice of modern Ukrainian literature."
+  },
+  {
+    "id": "inv-30",
+    "year": 1859,
+    "category": "inventions_facts",
+    "title_uk": "Чарльз Дарвін публікує «Походження видів»",
+    "title_en": "Charles Darwin Publishes 'On the Origin of Species'",
+    "fact_uk": "Весь стартовий наклад у 1250 примірників лондонські книгарні розхопили в перший же день виходу книги.",
+    "fact_en": "London booksellers snapped up the entire initial print run of 1,250 copies on the very first day of publication."
+  },
+  {
+    "id": "inv-31",
+    "year": 1869,
+    "category": "inventions_facts",
+    "title_uk": "Публікація Періодичної таблиці хімічних елементів",
+    "title_en": "Publication of the Periodic Table of Elements",
+    "fact_uk": "Таблиця залишила порожні клітинки для ще не відкритих елементів і з дивовижною точністю передбачила їхні властивості.",
+    "fact_en": "The table deliberately left empty gaps for undiscovered elements and accurately predicted their properties in advance."
+  },
+  {
+    "id": "inv-32",
+    "year": 1876,
+    "category": "inventions_facts",
+    "title_uk": "Александер Белл патентує перший телефон",
+    "title_en": "Alexander Graham Bell Patents the Telephone",
+    "fact_uk": "Першою фразою, переданою дротом, стало: «Містере Ватсоне, зайдіть сюди — ви мені потрібні».",
+    "fact_en": "The first intelligible sentence sent over the wire was: 'Mr. Watson, come here — I want to see you.'"
+  },
+  {
+    "id": "inv-33",
+    "year": 1879,
+    "category": "inventions_facts",
+    "title_uk": "Томас Едісон демонструє довговічну лампу розжарювання",
+    "title_en": "Thomas Edison Demonstrates the Practical Light Bulb",
+    "fact_uk": "Команда Едісона перебрала понад 6000 рослинних волокон, перш ніж знайти карбонізований бамбук, що світив сотні годин.",
+    "fact_en": "Edison’s lab tested thousands of materials before finding carbonized bamboo filaments that glowed for hundreds of hours."
+  },
+  {
+    "id": "inv-34",
+    "year": 1886,
+    "category": "inventions_facts",
+    "title_uk": "Карл Бенц патентує перший бензиновий автомобіль",
+    "title_en": "Karl Benz Patents the First Gasoline Automobile",
+    "fact_uk": "А першу далеку поїздку на ньому здійснила його дружина Берта Бенц — таємно проїхавши 106 км і купуючи бензин в аптеках.",
+    "fact_en": "His wife Bertha Benz proved its worth by secretly driving it 106 km, buying fuel from roadside pharmacies along the way."
+  },
+  {
+    "id": "inv-35",
+    "year": 1889,
+    "category": "inventions_facts",
+    "title_uk": "Відкриття Ейфелевої вежі в Парижі",
+    "title_en": "Opening of the Eiffel Tower in Paris",
+    "fact_uk": "Вежу зводили як тимчасову арку на 20 років, але від демонтажу її врятувало встановлення радіоантени на верхівці.",
+    "fact_en": "Built as a temporary 20-year fair entrance, the tower was saved from scrap when engineers mounted a radio antenna atop it."
+  },
+  {
+    "id": "inv-36",
+    "year": 1895,
+    "category": "inventions_facts",
+    "title_uk": "Відкриття рентгенівських променів і перший кіносеанс Люм’єрів",
+    "title_en": "Discovery of X-Rays & First Public Cinema Screening",
+    "fact_uk": "Один рік подарував світові одразу два дива: Вільгельм Рентген просвітив руку дружини, а в Парижі глядачі вперше побачили кіно.",
+    "fact_en": "A single remarkable year brought both Röntgen’s first human X-ray image and the Lumière brothers’ first public cinema show."
+  },
+  {
+    "id": "inv-37",
+    "year": 1903,
+    "category": "inventions_facts",
+    "title_uk": "Перший керований політ літака братів Райт",
+    "title_en": "Wright Brothers’ First Powered Airplane Flight",
+    "fact_uk": "Історичний політ у Кітті-Хок тривав лише 12 секунд і подолав 36 метрів — менше за розмах крил сучасного лайнера.",
+    "fact_en": "The historic Kitty Hawk flight lasted just 12 seconds and covered 36 meters — shorter than a modern airliner’s wingspan."
+  },
+  {
+    "id": "inv-38",
+    "year": 1915,
+    "category": "inventions_facts",
+    "title_uk": "Альберт Ейнштейн публікує Загальну теорію відносності",
+    "title_en": "Albert Einstein Publishes General Relativity",
+    "fact_uk": "Без поправок на викривлення часу з цієї теорії сучасні GPS-навігатори помилялися б на понад 10 кілометрів щодня.",
+    "fact_en": "Without relativistic time corrections from this theory, modern GPS navigation would drift off course by over 10 km every day."
+  },
+  {
+    "id": "inv-39",
+    "year": 1928,
+    "category": "inventions_facts",
+    "title_uk": "Александер Флемінг відкриває пеніцилін",
+    "title_en": "Alexander Fleming Discovers Penicillin",
+    "fact_uk": "Перший антибіотик знайшли завдяки безладу: після відпустки вчений помітив у забутій чашці Петрі плісняву, що вбила бактерії.",
+    "fact_en": "The first antibiotic was spotted by chance when Fleming returned from holiday to a moldy Petri dish wiping out bacteria."
+  },
+  {
+    "id": "inv-40",
+    "year": 1936,
+    "category": "inventions_facts",
+    "title_uk": "Алан Тюрінг описує концепцію універсального комп’ютера",
+    "title_en": "Alan Turing Publishes the Concept of the Universal Computer",
+    "fact_uk": "Теоретична «машина Тюрінга» заклала математичний фундамент усіх сучасних комп’ютерів і смартфонів.",
+    "fact_en": "His theoretical Turing machine laid the mathematical blueprint behind every modern computer and smartphone."
+  },
+  {
+    "id": "inv-41",
+    "year": 1947,
+    "category": "inventions_facts",
+    "title_uk": "Винахід першого транзистора в лабораторії Bell Labs",
+    "title_en": "Invention of the First Transistor at Bell Labs",
+    "fact_uk": "Крихітний напівпровідниковий перемикач замінив громіздкі скляні лампи й зробив можливою всю мікроелектроніку.",
+    "fact_en": "This tiny solid-state switch replaced bulky glass vacuum tubes and unlocked the entire era of microelectronics."
+  },
+  {
+    "id": "inv-42",
+    "year": 1953,
+    "category": "inventions_facts",
+    "title_uk": "Відкриття структури подвійної спіралі ДНК",
+    "title_en": "Discovery of the DNA Double Helix Structure",
+    "fact_uk": "Ключовий рентгенівський знімок «Фото 51», отриманий Розалінд Франклін, став головним доказом спіральної форми молекули життя.",
+    "fact_en": "Rosalind Franklin’s crisp X-ray diffraction image 'Photo 51' proved decisive in solving life’s spiral blueprint."
+  },
+  {
+    "id": "inv-43",
+    "year": 1957,
+    "category": "inventions_facts",
+    "title_uk": "Запуск першого штучного супутника Землі",
+    "title_en": "Launch of the First Artificial Earth Satellite (Sputnik)",
+    "fact_uk": "Металева куля вагою 83 кг під керівництвом уродженця Житомира Сергія Корольова подавала радіосигнали по всій планеті.",
+    "fact_en": "Led by Zhytomyr-born chief designer Serhiy Korolov, the 83 kg sphere broadcast radio beeps picked up across the globe."
+  },
+  {
+    "id": "inv-44",
+    "year": 1969,
+    "category": "inventions_facts",
+    "title_uk": "Перша висадка людини на Місяць (місія «Аполлон-11»)",
+    "title_en": "Apollo 11 First Human Moon Landing",
+    "fact_uk": "Бортовий комп’ютер «Аполлона» мав у мільйони разів менше пам’яті, ніж звичайний сучасний зарядний пристрій із USB-C.",
+    "fact_en": "The Apollo guidance computer had less processing power than many modern USB-C wall chargers."
+  },
+  {
+    "id": "inv-45",
+    "year": 1973,
+    "category": "inventions_facts",
+    "title_uk": "Перший дзвінок із портативного мобільного телефона",
+    "title_en": "First Handheld Mobile Phone Call",
+    "fact_uk": "Інженер Motorola Мартін Купер вийшов на вулицю Нью-Йорка з трубкою вагою понад кілограм і першим подзвонив конкуренту з Bell Labs.",
+    "fact_en": "Motorola’s Martin Cooper stood on a New York street with a 1.1 kg handset and placed the first call straight to his rival at Bell Labs."
+  },
+  {
+    "id": "inv-46",
+    "year": 1981,
+    "category": "inventions_facts",
+    "title_uk": "Вихід персонального комп’ютера IBM PC",
+    "title_en": "Launch of the IBM Personal Computer (IBM PC)",
+    "fact_uk": "Відкрита архітектура IBM PC і система MS-DOS визначили стандарт офісних і домашніх комп’ютерів на десятиліття вперед.",
+    "fact_en": "Its open hardware design and MS-DOS operating system established the template for desktop computers for decades."
+  },
+  {
+    "id": "inv-47",
+    "year": 1988,
+    "category": "inventions_facts",
+    "title_uk": "Перший політ українського літака-гіганта Ан-225 «Мрія»",
+    "title_en": "Maiden Flight of the Antonov An-225 'Mriya'",
+    "fact_uk": "Найбільший транспортний літак в історії авіації встановив 240 світових рекордів вантажопідйомності та дальності.",
+    "fact_en": "The largest cargo aircraft ever flown went on to establish 240 world records for payload and aviation engineering."
+  },
+  {
+    "id": "inv-48",
+    "year": 1989,
+    "category": "inventions_facts",
+    "title_uk": "Тім Бернерс-Лі створює Всесвітню павутину (WWW)",
+    "title_en": "Tim Berners-Lee Invents the World Wide Web",
+    "fact_uk": "Британський фізик у CERN віддав протоколи HTTP та HTML людству безкоштовно, подарувавши нам сучасний інтернет.",
+    "fact_en": "The CERN physicist gave HTTP and HTML to the world royalty-free, laying the open foundation of the modern web."
+  },
+  {
+    "id": "inv-49",
+    "year": 1991,
+    "category": "inventions_facts",
+    "title_uk": "Проголошення Незалежності України",
+    "title_en": "Ukraine Declares Independence",
+    "fact_uk": "24 серпня Верховна Рада ухвалила Акт проголошення незалежності, а 1 грудня його підтримали понад 90% виборців.",
+    "fact_en": "On August 24, parliament passed the Act of Independence, later backed by over 90% of voters in a December referendum."
+  },
+  {
+    "id": "inv-50",
+    "year": 1996,
+    "category": "inventions_facts",
+    "title_uk": "Запровадження української гривні та клонування вівці Доллі",
+    "title_en": "Ukrainian Hryvnia Introduced & Dolly the Sheep Cloned",
+    "fact_uk": "Перші банкноти гривні друкували в Канаді й Британії, а в Шотландії того ж року народився перший клонований ссавець.",
+    "fact_en": "Ukraine’s first Hryvnia banknotes entered circulation the very same year Scotland announced the first cloned mammal."
+  },
+  {
+    "id": "inv-51",
+    "year": 1998,
+    "category": "inventions_facts",
+    "title_uk": "Заснування пошуковика Google у каліфорнійському гаражі",
+    "title_en": "Google Founded in a California Garage",
+    "fact_uk": "Початковою назвою студентського проєкту Ларрі Пейджа й Сергія Бріна була BackRub — через аналіз зворотних посилань.",
+    "fact_en": "Larry Page and Sergey Brin originally named their university search project BackRub after its backlink ranking idea."
+  },
+  {
+    "id": "inv-52",
+    "year": 2007,
+    "category": "inventions_facts",
+    "title_uk": "Стів Джобс презентує перший iPhone",
+    "title_en": "Steve Jobs Unveils the First iPhone",
+    "fact_uk": "У першому iPhone ще не було ні App Store, ні запису відео, ні функції «копіювати-вставити», але він перевернув світ телефонів.",
+    "fact_en": "The original iPhone lacked an App Store, video recording, and copy-paste, yet it redefined mobile computing overnight."
+  },
+  {
+    "id": "inv-53",
+    "year": 2012,
+    "category": "inventions_facts",
+    "title_uk": "Відкриття бозона Хіггса на Великому адронному колайдері",
+    "title_en": "Discovery of the Higgs Boson at CERN",
+    "fact_uk": "Фізики шукали цю елементарну частинку майже пів століття, розганяючи протони у 27-кілометровому підземному кільці.",
+    "fact_en": "Physicists hunted the particle for nearly half a century by smashing protons inside a 27 km underground tunnel."
+  },
+  {
+    "id": "inv-54",
+    "year": 2019,
+    "category": "inventions_facts",
+    "title_uk": "Перше в історії реальне фото чорної діри",
+    "title_en": "First-Ever Direct Image of a Black Hole",
+    "fact_uk": "Щоб сфотографувати чорну діру в галактиці M87 за 55 мільйонів світлових років, вчені об’єднали телескопи по всій Землі.",
+    "fact_en": "Astronomers linked radio telescopes across the entire globe to capture the glowing ring of galaxy M87’s black hole."
+  },
+  {
+    "id": "inv-55",
+    "year": 2022,
+    "category": "inventions_facts",
+    "title_uk": "Публічний реліз ChatGPT від OpenAI",
+    "title_en": "Public Launch of ChatGPT by OpenAI",
+    "fact_uk": "Сервіс набрав перший мільйон користувачів усього за п’ять днів — абсолютний рекорд швидкості поширення веб-технологій.",
+    "fact_en": "It hit one million users in just five days, setting an all-time adoption record for consumer web technology."
+  },
+  {
+    "id": "inv-56",
+    "year": 2026,
+    "category": "inventions_facts",
+    "title_uk": "Зимові Олімпійські ігри у Мілані та Кортіні-д’Ампеццо",
+    "title_en": "Milan–Cortina Winter Olympic Games",
+    "fact_uk": "Вперше в історії зимову Олімпіаду офіційно приймають одразу два італійські міста, поєднавши альпійські схили та мегаполіс.",
+    "fact_en": "The first Winter Olympics officially co-hosted by two cities, linking Milan’s arenas with the Dolomite alpine slopes."
+  }
+]

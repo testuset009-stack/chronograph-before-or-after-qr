@@ -4,8 +4,9 @@ export type Language = 'uk' | 'en';
 
 export type PackId =
 | 'all'
-| 'pop_nostalgia'
-| 'history_science'
+| 'dnipro'
+| 'beer'
+| 'inventions_facts'
 | 'custom';
 
 export type ArcadeStatus =

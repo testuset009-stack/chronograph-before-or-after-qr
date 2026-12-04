@@ -549,3 +549,33 @@ assert.equal(recovered?.score, 500);
 
 fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('standalone cards.json deck has >= 100 cards (800-2026), ~25% Dnipro and ~25% Beer', async () => {
+const { BUILTIN_EVENTS } = await import('./packs');
+assert.ok(BUILTIN_EVENTS.length >= 100);
+
+const ids = new Set<string>();
+let dniproCount = 0;
+let beerCount = 0;
+let invCount = 0;
+
+for (const c of BUILTIN_EVENTS) {
+assert.ok(!ids.has(c.id), `duplicate card id: ${c.id}`);
+ids.add(c.id);
+assert.ok(
+c.year >= 800 && c.year <= 2026,
+`year out of 800..2026 range: ${c.id} (${c.year})`
+);
+assert.ok(c.title_uk.trim().length > 4);
+assert.ok(c.title_en.trim().length > 4);
+assert.ok(c.fact_uk.trim().length > 8);
+if (c.category === 'dnipro') dniproCount++;
+else if (c.category === 'beer') beerCount++;
+else if (c.category === 'inventions_facts') invCount++;
+}
+
+assert.equal(dniproCount, 28);
+assert.equal(beerCount, 28);
+assert.equal(invCount, 56);
+assert.equal(BUILTIN_EVENTS.length, 112);
+});

@@ -277,10 +277,10 @@ usedIds: [...nextUsed, pick.id]
 }
 }
 
-// anchor prefers well-known middle years 1965-2016
+// anchor prefers familiar years 1700-2016 for wide 800-2026 deck
 if (isAnchor) {
 const middle = preferred.filter(
-(c) => c.year >= 1965 && c.year <= 2016
+(c) => c.year >= 1700 && c.year <= 2016
 );
 if (middle.length > 0) {
 const pick =
@@ -326,7 +326,7 @@ if (parts.length < 2) continue;
 const yearNum = Number.parseInt(parts[0], 10);
 if (
 !Number.isFinite(yearNum) ||
-yearNum < 1000 ||
+yearNum < 800 ||
 yearNum > 2030
 ) {
 continue;
@@ -1476,7 +1476,7 @@ const yearNum = Math.round(action.year);
 const cleanTitle = action.title.trim();
 if (
 !cleanTitle ||
-yearNum < 1000 ||
+yearNum < 800 ||
 yearNum > 2030
 ) {
 return prev;

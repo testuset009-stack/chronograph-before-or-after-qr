@@ -497,6 +497,11 @@ candidates: info.candidates
 });
 });
 
+// expose standalone event deck file directly for review
+app.get('/cards.json', (_req, res) => {
+res.sendFile(path.join(__dirname, 'src', 'data', 'cards.json'));
+});
+
 // dev-only debug shortcuts (never exposed in production builds)
 if (!IS_PROD) {
 app.post('/api/debug/trigger-afk', (_req, res) => {

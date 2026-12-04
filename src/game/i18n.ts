@@ -219,10 +219,10 @@ adminBulkImportBtn: 'Імпортувати список',
 adminMuteAudio: 'Вимкнути звук ТВ',
 adminPrioritizeCustom: 'Пріоритет власних карток',
 top15Sub: '15 карт · Найкращі результати',
-packAll: 'Усі пакети',
-packPop: 'Поп-культура 1990–2026',
-packHistory: 'Світова історія',
-packScience: 'Наука і технології',
+packAll: 'Усі картки (800–2026)',
+packPop: 'Історія міста Дніпро',
+packHistory: 'Історія пива та пивоваріння',
+packScience: 'Винаходи, відкриття та факти',
 packCustom: 'Тільки власні'
 };
 
@@ -331,10 +331,10 @@ adminBulkImportBtn: 'Bulk Import',
 adminMuteAudio: 'Mute TV Audio',
 adminPrioritizeCustom: 'Prioritize Custom Cards',
 top15Sub: '15 cards · Best Runs',
-packAll: 'All Packs',
-packPop: 'Pop Culture 1990–2026',
-packHistory: 'World History',
-packScience: 'Science & Tech',
+packAll: 'All Cards (800–2026)',
+packPop: 'History of Dnipro',
+packHistory: 'Beer & Brewing History',
+packScience: 'Inventions & Facts',
 packCustom: 'Custom Only'
 };
 
