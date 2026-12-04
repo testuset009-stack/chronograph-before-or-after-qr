@@ -575,7 +575,7 @@ else if (c.category === 'inventions_facts') invCount++;
 }
 
 assert.equal(dniproCount, 28);
-assert.equal(beerCount, 28);
+assert.equal(beerCount, 50);
 assert.equal(invCount, 56);
-assert.equal(BUILTIN_EVENTS.length, 112);
+assert.equal(BUILTIN_EVENTS.length, 134);
 });

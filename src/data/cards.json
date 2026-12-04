@@ -504,6 +504,204 @@
     "fact_en": "Independent Ukrainian pioneers like Varvar, Pravda, and Tsypa surged onto the scene and soon began winning European beer awards."
   },
   {
+    "id": "beer-29",
+    "year": 1497,
+    "category": "beer",
+    "title_uk": "Перша письмова згадка про пивоваріння в Микулинцях на Тернопільщині",
+    "title_en": "First Written Record of Brewing in Mykulyntsi, Ternopil Region",
+    "fact_uk": "Місцеве пиво з Микулинців подавали до столу короля Яна Ольбрахта — сьогодні «Микулинецький Бровар» веде відлік своєї історії саме від цієї дати.",
+    "fact_en": "Mykulyntsi beer was served to King Jan Olbracht, and today’s Mykulynetskyi Brovar traces its heritage directly back to that mention."
+  },
+  {
+    "id": "beer-30",
+    "year": 1565,
+    "category": "beer",
+    "title_uk": "Перша архівна згадка про Калуську броварню на Прикарпатті",
+    "title_en": "First Archival Record of the Kalush Brewery in Prykarpattia",
+    "fact_uk": "Королівські люстрації зафіксували в Калуші розвинене пивоваріння на місцевій карпатській воді — традиція збереглася тут до нашого часу.",
+    "fact_en": "Royal tax surveys recorded active brewing in Kalush using crisp Carpathian foothill water, a tradition that endures today."
+  },
+  {
+    "id": "beer-31",
+    "year": 1701,
+    "category": "beer",
+    "title_uk": "Князь Ференц II Ракоці засновує Підгорянську броварню в Мукачеві",
+    "title_en": "Prince Ferenc II Rákóczi Founds Pidhoriany Brewery in Mukachevo",
+    "fact_uk": "Засновча грамота від 1 березня поклала початок першій великій броварні Закарпаття біля підніжжя замку Паланок.",
+    "fact_en": "Signed on March 1 near Palanok Castle, the charter launched Zakarpattia’s earliest large-scale brewery."
+  },
+  {
+    "id": "beer-32",
+    "year": 1849,
+    "category": "beer",
+    "title_uk": "Початок промислового пивоваріння в Рівному (броварня «Бергшлосс»)",
+    "title_en": "Industrial Brewing Begins in Rivne (Future Bergschloss Brewery)",
+    "fact_uk": "Чеські й німецькі пивовари привезли на Волинь технологію прозорого лагера та культуру вирощування ароматного хмелю.",
+    "fact_en": "Czech and German brewers brought clear lager techniques and fine aroma hop cultivation to the Volyn region."
+  },
+  {
+    "id": "beer-33",
+    "year": 1851,
+    "category": "beer",
+    "title_uk": "Заснування найдавнішої пивоварні Тернополя — «Опілля»",
+    "title_en": "Founding of Ternopil’s Oldest Brewery — Opillia",
+    "fact_uk": "Підприємець Самсон Гольдберг збудував броварню з глибокими кам’яними підвалами для холодної витримки пива, що працює й досі.",
+    "fact_en": "Entrepreneur Samson Goldberg built the brewery with deep stone cellars for cold lager conditioning, and it still brews today."
+  },
+  {
+    "id": "beer-34",
+    "year": 1861,
+    "category": "beer",
+    "title_uk": "Чеський бровар Станіслав Чеп засновує Бердичівський пивзавод",
+    "title_en": "Czech Brewer Stanislav Chep Founds the Berdychiv Brewery",
+    "fact_uk": "Для ідеального смаку пива майстер пробурив артезіанську свердловину завглибшки 110 метрів — завод досі славиться «живим» непастеризованим пивом.",
+    "fact_en": "Chep drilled a 110-meter artesian well for pure brewing water, establishing a legacy still famous for unpasteurized beer."
+  },
+  {
+    "id": "beer-35",
+    "year": 1872,
+    "category": "beer",
+    "title_uk": "Заснування Подільського пивоварного заводу в Києві",
+    "title_en": "Founding of the Podil Brewery in Kyiv",
+    "fact_uk": "Київські купці на чолі з Миколою Хряковим завезли обладнання просто з чеського Пльзеня, а пиво з Подолу збирало золоті медалі виставок.",
+    "fact_en": "Kyiv merchants led by Mykola Khriakov imported brewing kettles straight from Plzeň, winning gold medals at trade fairs."
+  },
+  {
+    "id": "beer-36",
+    "year": 1876,
+    "category": "beer",
+    "title_uk": "Заснування Охтирського пивоварного заводу на Сумщині",
+    "title_en": "Founding of the Okhtyrka Brewery in Sumy Region",
+    "fact_uk": "Купець Штеппе запустив броварню з власними льодовнями, а її легендарні старі корпуси на березі Ворскли стали символом слобожанського пива.",
+    "fact_en": "Built with traditional ice cellars near the Vorskla River, Okhtyrka’s historic brewery became a hallmark of Sloboda Ukraine."
+  },
+  {
+    "id": "beer-37",
+    "year": 1878,
+    "category": "beer",
+    "title_uk": "Заснування Уманського пивоварного заводу («Уманьпиво»)",
+    "title_en": "Founding of the Uman Brewery (Umanpyvo)",
+    "fact_uk": "Невелика броварня біля залізниці витримала дві світові війни та досі варить класичні регіональні сорти пива й лимонади.",
+    "fact_en": "Started beside the Uman railway station, the brewery survived two world wars and still brews regional classics today."
+  },
+  {
+    "id": "beer-38",
+    "year": 1881,
+    "category": "beer",
+    "title_uk": "Заснування броварні Карла Шульца на Деміївці (Київський пивзавод №1)",
+    "title_en": "Karl Schulz Founds His Demiivka Brewery (Kyiv Brewery No. 1)",
+    "fact_uk": "Німецький бровар розбудував цілий цегляний квартал із власною солодовнею, що понад століття поїв столицю класичним світлим пивом.",
+    "fact_en": "German brewer Karl Schulz built an entire brick malting and brewing complex that supplied Kyiv with classic lagers for over a century."
+  },
+  {
+    "id": "beer-39",
+    "year": 1890,
+    "category": "beer",
+    "title_uk": "Вільгельм Санценбахер засновує Одеський пивоварний завод",
+    "title_en": "Wilhelm Sanzenbacher Founds the Odesa Brewery",
+    "fact_uk": "Одесити називали його продукцію просто «пивом Санценбахера», а модерновий корпус на Французькому бульварі став окрасою міста.",
+    "fact_en": "Locals affectionately called it 'Sanzenbacher beer,' and its ornate brewery building on French Boulevard became an Odesa landmark."
+  },
+  {
+    "id": "beer-40",
+    "year": 1906,
+    "category": "beer",
+    "title_uk": "Пруський підприємець Юліус Зіберт відкриває броварню у Фастові",
+    "title_en": "Julius Siebert Opens His Steam Brewery in Fastiv",
+    "fact_uk": "Збудована на березі річки Унави броварня швидко прославилася чистим лагером, а через 80 років увійшла до корпорації «Оболонь».",
+    "fact_en": "Set beside the Unava River, Siebert’s brewery earned acclaim for crisp lagers and joined the Obolon group 80 years later."
+  },
+  {
+    "id": "beer-41",
+    "year": 1965,
+    "category": "beer",
+    "title_uk": "Запуск пивоварного заводу «Полтавпиво» у Полтаві",
+    "title_en": "Launch of the Poltavpyvo Brewery in Poltava",
+    "fact_uk": "Підприємство швидко здобуло популярність завдяки м’якій артезіанській воді та фірмовим темним і світлим сортам Полтавщини.",
+    "fact_en": "Using soft artesian water, the Poltava brewery quickly won fans across Ukraine for its signature golden and dark lagers."
+  },
+  {
+    "id": "beer-42",
+    "year": 1972,
+    "category": "beer",
+    "title_uk": "Відкриття пивзаводу «Дніпро» на лівому березі Дніпра",
+    "title_en": "Opening of the Dnipro Brewery on the Left Bank of Dnipro",
+    "fact_uk": "Нове велике підприємство доповнило вікову традицію броварні Ботте і стало головним постачальником свіжого пива для всього Придніпров’я.",
+    "fact_en": "Complementing the century-old Botte brewery, the new plant became the main supplier of fresh beer across the Dnipro region."
+  },
+  {
+    "id": "beer-43",
+    "year": 1973,
+    "category": "beer",
+    "title_uk": "Запуск пивоварного заводу «Янтар» у Миколаєві за чеським проєктом",
+    "title_en": "Yantar Brewery Opens in Mykolaiv on a Czech Blueprint",
+    "fact_uk": "Чехословацькі інженери спроєктували один із найсучасніших на той час заводів півдня України, що дав назву однойменному пиву.",
+    "fact_en": "Designed by Czechoslovak engineers, it became one of southern Ukraine’s most modern breweries and gave its name to Yantar beer."
+  },
+  {
+    "id": "beer-44",
+    "year": 1974,
+    "category": "beer",
+    "title_uk": "Відкриття Запорізького пивзаводу «Славутич»",
+    "title_en": "Opening of the Slavutych Brewery in Zaporizhzhia",
+    "fact_uk": "Завод став одним із найпотужніших у країні, а в 1990-х перетворився на один із перших модернізованих пивних гігантів незалежної України.",
+    "fact_en": "Starting as Zaporizhzhia Brewery No. 2, it later modernized into one of independent Ukraine’s flagship beer producers."
+  },
+  {
+    "id": "beer-45",
+    "year": 1976,
+    "category": "beer",
+    "title_uk": "Відкриття Чернігівського пивкомбінату «Десна» (батьківщина «Чернігівського»)",
+    "title_en": "Opening of Desna Brewery in Chernihiv (Home of Chernihivske)",
+    "fact_uk": "Саме тут до 1300-річчя Чернігова створили бренд «Чернігівське», який згодом став найпопулярнішим масовим пивом країни.",
+    "fact_en": "Built with Czech technology, this plant later created Chernihivske for the city’s 1,300th anniversary, becoming Ukraine’s top beer brand."
+  },
+  {
+    "id": "beer-46",
+    "year": 1980,
+    "category": "beer",
+    "title_uk": "Запуск Київського пивзаводу №3 — майбутньої корпорації «Оболонь»",
+    "title_en": "Launch of Kyiv Brewery No. 3 — Future Obolon",
+    "fact_uk": "Завод збудували за чеськими кресленнями просто на Оболоні до Олімпіади-80, щоб забезпечити гостей Києва свіжим пивом європейського рівня.",
+    "fact_en": "Built with Czech expertise in Kyiv’s Obolon district ahead of the 1980 Olympics, it grew into Ukraine’s largest domestic beverage maker."
+  },
+  {
+    "id": "beer-47",
+    "year": 1992,
+    "category": "beer",
+    "title_uk": "Харківський пивзавод «Рогань» варить свою першу партію пива",
+    "title_en": "Kharkiv’s Rohan Brewery Brews Its Very First Batch of Beer",
+    "fact_uk": "Спершу підприємство розливало лише безалкогольні напої, але наприкінці 1992-го запустило пивне виробництво й стрімко підкорило український ринок.",
+    "fact_en": "Initially built as a soft-drink plant, Rohan pivoted to brewing in late 1992 and rapidly rose to nationwide fame."
+  },
+  {
+    "id": "beer-48",
+    "year": 2004,
+    "category": "beer",
+    "title_uk": "Заснування «Першої приватної броварні» у Львові",
+    "title_en": "Founding of Persha Pryvatna Brovarnia in Lviv",
+    "fact_uk": "Родинна броварня стала першим за роки незалежності великим приватним пивоварним проєктом, що повернув моду на темні та авторські сорти.",
+    "fact_en": "Founded as a family enterprise in Lviv, it helped revive Ukrainian public interest in dark lagers and specialty brews."
+  },
+  {
+    "id": "beer-49",
+    "year": 2005,
+    "category": "beer",
+    "title_uk": "Відкриття першого в Україні Музею пивоваріння у Львові",
+    "title_en": "Opening of Ukraine’s First Brewing Museum in Lviv",
+    "fact_uk": "Експозицію розмістили у старовинних напівпідвалах Львівської броварні площею 600 м², зібравши давні бочки, пляшки та рецептурні книги.",
+    "fact_en": "Housed inside the historic cellars of Lviv Brewery, the museum gathered centuries-old barrels, bottles, and brewers’ ledgers."
+  },
+  {
+    "id": "beer-50",
+    "year": 2017,
+    "category": "beer",
+    "title_uk": "Відкриття інтерактивного музею пивної історії «Львіварня»",
+    "title_en": "Opening of the Interactive Beer Museum 'Lvivarnya'",
+    "fact_uk": "Після повної реконструкції колишні виробничі зали перетворилися на сучасний культурний центр із голограмами, експонатами та дегустаційною залою.",
+    "fact_en": "Following a major overhaul, historic brewery halls reopened as a modern interactive beer culture center with tastings and exhibitions."
+  },
+  {
     "id": "inv-01",
     "year": 800,
     "category": "inventions_facts",
