@@ -1,7 +1,6 @@
 // 1920x1080 16:9 steampunk qr arcade cabinet tv screen
 // shows top-15 leaderboard, 2 live qr codes, solo/duel play, and afk modal
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { getCopy } from '../game/i18n';
 import { SOLO_LADDER_TOTALS } from '../game/engine';
 import { ArcadeState } from '../game/types';
@@ -17,6 +16,7 @@ interface TvViewProps {
 state: ArcadeState;
 lanOrigin: string;
 topOffsetPx?: number;
+embedded?: boolean;
 }
 
 const STAGE_W = 1920;
@@ -49,14 +49,13 @@ return computeStageBox(vw, vh);
 export function TvView({
 state,
 lanOrigin,
-topOffsetPx = 0
+topOffsetPx = 0,
+embedded = false
 }: TvViewProps) {
 const t = getCopy(state.settings.lang);
 const lang = state.settings.lang;
 const frameRef = useRef<HTMLDivElement | null>(null);
 const lastSoundSeqRef = useRef(state.soundSeq);
-const [soundUnlocked, setSoundUnlocked] = useState(false);
-const [isFullscreen, setIsFullscreen] = useState(false);
 const [burst, setBurst] = useState<{
 seq: number;
 kind: 'none' | 'win' | 'jackpot' | 'loss';
@@ -65,7 +64,7 @@ const [stageBox, setStageBox] = useState(() =>
 getInitialBox(topOffsetPx)
 );
 
-// keep 16:9 cabinet stage fitted inside any screen or phone
+// keep 16:9 cabinet stage fitted inside tv screen or debug pane
 useEffect(() => {
 function updateBox(): void {
 const el = frameRef.current;
@@ -91,24 +90,39 @@ window.removeEventListener('resize', updateBox);
 window.removeEventListener('orientationchange', updateBox);
 window.visualViewport?.removeEventListener('resize', updateBox);
 };
-}, [topOffsetPx]);
+}, [topOffsetPx, embedded]);
 
-// sync fullscreen state with smart tv browser
+// auto-unlock web audio on mount for capacitor apk webview
+// falls back silently to first tap or key in desktop browsers
 useEffect(() => {
-function onFs(): void {
-setIsFullscreen(Boolean(document.fullscreenElement));
+chronoSound.unlock();
+function wakeAudio(): void {
+chronoSound.unlock();
 }
-document.addEventListener('fullscreenchange', onFs);
-return () =>
-document.removeEventListener('fullscreenchange', onFs);
-}, []);
+function onKey(e: KeyboardEvent): void {
+chronoSound.unlock();
+if (!embedded && (e.key === 'f' || e.key === 'F')) {
+if (!document.fullscreenElement) {
+document.documentElement.requestFullscreen?.().catch(() => {});
+} else {
+document.exitFullscreen?.().catch(() => {});
+}
+}
+}
+window.addEventListener('pointerdown', wakeAudio, { passive: true });
+window.addEventListener('keydown', onKey);
+return () => {
+window.removeEventListener('pointerdown', wakeAudio);
+window.removeEventListener('keydown', onKey);
+};
+}, [embedded]);
 
 // trigger procedural web audio and canvas particle bursts
 useEffect(() => {
 chronoSound.setMuted(state.settings.soundMuted);
 if (state.soundSeq !== lastSoundSeqRef.current) {
 lastSoundSeqRef.current = state.soundSeq;
-if (soundUnlocked && !state.settings.soundMuted) {
+if (!state.settings.soundMuted) {
 chronoSound.playCue(state.soundCue);
 }
 if (
@@ -122,22 +136,8 @@ setBurst({ seq: state.soundSeq, kind: state.soundCue });
 }, [
 state.soundSeq,
 state.soundCue,
-state.settings.soundMuted,
-soundUnlocked
+state.settings.soundMuted
 ]);
-
-function toggleFullscreen(): void {
-if (!document.fullscreenElement) {
-document.documentElement.requestFullscreen?.().catch(() => {});
-} else {
-document.exitFullscreen?.().catch(() => {});
-}
-}
-
-function toggleSound(): void {
-chronoSound.unlock();
-setSoundUnlocked((prev) => !prev);
-}
 
 // build qr urls preferring admin override, then lan ip, then origin
 const { soloQrUrl, duelQrUrl } = useMemo(() => {
@@ -191,11 +191,19 @@ const activeCardFact = state.currentCard
 return (
 <div
 ref={frameRef}
-style={{
+style={
+embedded
+? { contain: 'layout size style' }
+: {
 top: `${topOffsetPx}px`,
 contain: 'layout size style'
-}}
-className="fixed inset-x-0 bottom-0 flex items-center justify-center overflow-hidden bg-[#070403] select-none"
+}
+}
+className={
+embedded
+? 'relative flex h-full w-full items-center justify-center overflow-hidden bg-[#070403] select-none'
+: 'fixed inset-x-0 bottom-0 flex items-center justify-center overflow-hidden bg-[#070403] select-none'
+}
 >
 <div
 style={{
@@ -269,40 +277,7 @@ state.overtimeStage === 'sudden_death' && (
 </div>
 )}
 
-{/* smart tv utility controls only (fullscreen + sound) */}
-<div className="flex items-center gap-3">
-<button
-type="button"
-onClick={toggleSound}
-aria-label={soundUnlocked ? t.soundOn : t.soundMuted}
-className={`flex items-center gap-2.5 rounded-xl border-2 px-4 py-2.5 text-base font-bold transition-colors whitespace-nowrap ${
-soundUnlocked
-? 'border-[#2DD4BF]/70 bg-[#14302C] text-[#5EEAD4]'
-: 'border-[#C87544]/60 bg-[#23150E] text-[#E3A074]'
-}`}
->
-{soundUnlocked ? (
-<Volume2 className="h-5 w-5" />
-) : (
-<VolumeX className="h-5 w-5" />
-)}
-<span>{soundUnlocked ? t.soundOn : t.soundMuted}</span>
-</button>
-
-<button
-type="button"
-onClick={toggleFullscreen}
-aria-label={t.fullscreen}
-className="flex items-center gap-2.5 rounded-xl border-2 border-[#C87544]/60 bg-[#23150E] px-4 py-2.5 text-base font-bold text-[#F3E8DC] transition-colors whitespace-nowrap hover:border-[#E3A074]"
->
-{isFullscreen ? (
-<Minimize2 className="h-5 w-5" />
-) : (
-<Maximize2 className="h-5 w-5" />
-)}
-<span>{t.fullscreen}</span>
-</button>
-</div>
+{/* clean cabinet header with zero visible utility buttons */}
 </header>
 
 {/* SCREEN 1: ATTRACT (TOP-15 LEADERBOARD + TWO QR CODES) */}

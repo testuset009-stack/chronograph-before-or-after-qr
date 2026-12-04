@@ -26,12 +26,15 @@ const sp = new URLSearchParams(window.location.search);
 const rawMode = sp.get('mode');
 const mode: ArcadeMode = rawMode === 'duel' ? 'duel' : 'solo';
 const token = (sp.get('t') || '').trim();
-return { mode, token };
+const sim = (sp.get('sim') || '').trim();
+return { mode, token, sim };
 }, []);
 
-const [profile, setProfile] = useState(() => loadLocalProfile());
+const [profile, setProfile] = useState(() =>
+loadLocalProfile(urlParams.sim)
+);
 const [nameInput, setNameInput] = useState(
-() => loadLocalProfile().name
+() => loadLocalProfile(urlParams.sim).name
 );
 const [seatToken, setSeatToken] = useState<string | null>(null);
 const [lockReason, setLockReason] = useState<
@@ -120,7 +123,7 @@ name: trimmed,
 seenIds: res.seenIds || profile.seenIds
 };
 setProfile(nextProfile);
-saveLocalProfile(nextProfile);
+saveLocalProfile(nextProfile, urlParams.sim);
 setSeatToken(res.seatToken);
 setLockReason('none');
 }
@@ -138,7 +141,7 @@ return;
 if (res.seenIds && res.seenIds.length > 0) {
 const next = { ...profile, seenIds: res.seenIds };
 setProfile(next);
-saveLocalProfile(next);
+saveLocalProfile(next, urlParams.sim);
 }
 }
 

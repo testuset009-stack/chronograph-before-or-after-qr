@@ -25,95 +25,62 @@ export const PLAYER_COLORS: [string, string] = [
 '#38BDF8'
 ];
 
-// tasteful starter records so top-15 board is alive on boot
-// admins can wipe or restore these anytime from /admin
+// 5 starter records with modest scores so new players beat them easily
+// rows 6-15 stay open on the top-15 arcade board
 export const DEMO_LEADERBOARD: LeaderboardEntry[] = [
 {
 id: 'demo-1',
-name: 'Олексій',
-score: 2648,
-hits: 14,
-misses: 1,
-bestStreak: 5,
-durationSec: 174,
+name: 'Тарас',
+score: 864,
+hits: 7,
+misses: 8,
+bestStreak: 3,
+durationSec: 175,
 createdAt: '2026-12-01T18:10:00.000Z',
 isDemo: true
 },
 {
 id: 'demo-2',
-name: 'Софія',
-score: 2412,
-hits: 13,
-misses: 2,
-bestStreak: 5,
-durationSec: 188,
+name: 'Богдан',
+score: 742,
+hits: 6,
+misses: 9,
+bestStreak: 2,
+durationSec: 186,
 createdAt: '2026-12-01T18:45:00.000Z',
 isDemo: true
 },
 {
 id: 'demo-3',
-name: 'Тарас',
-score: 2187,
-hits: 12,
-misses: 3,
-bestStreak: 4,
-durationSec: 162,
-createdAt: '2026-12-01T19:15:00.000Z',
-isDemo: true
-},
-{
-id: 'demo-4',
-name: 'Марія',
-score: 1964,
-hits: 11,
-misses: 4,
-bestStreak: 4,
-durationSec: 195,
+name: 'Назар',
+score: 635,
+hits: 5,
+misses: 10,
+bestStreak: 2,
+durationSec: 192,
 createdAt: '2026-12-02T14:20:00.000Z',
 isDemo: true
 },
 {
-id: 'demo-5',
-name: 'Дмитро',
-score: 1833,
-hits: 11,
-misses: 4,
-bestStreak: 3,
-durationSec: 210,
-createdAt: '2026-12-02T15:05:00.000Z',
-isDemo: true
-},
-{
-id: 'demo-6',
-name: 'Ірина',
-score: 1675,
-hits: 10,
-misses: 5,
-bestStreak: 3,
-durationSec: 184,
+id: 'demo-4',
+name: 'Максим',
+score: 518,
+hits: 4,
+misses: 11,
+bestStreak: 2,
+durationSec: 204,
 createdAt: '2026-12-02T16:40:00.000Z',
 isDemo: true
 },
 {
-id: 'demo-7',
-name: 'Богдан',
-score: 1492,
-hits: 9,
-misses: 6,
-bestStreak: 3,
-durationSec: 205,
+id: 'demo-5',
+name: 'Остап',
+score: 412,
+hits: 4,
+misses: 11,
+bestStreak: 1,
+durationSec: 215,
 createdAt: '2026-12-03T11:30:00.000Z',
-isDemo: true
-},
-{
-id: 'demo-8',
-name: 'Наталя',
-score: 1318,
-hits: 8,
-misses: 7,
-bestStreak: 2,
-durationSec: 220,
-createdAt: '2026-12-03T13:12:00.000Z',
 isDemo: true
 }
 ];
@@ -742,6 +709,26 @@ const isParticipant = base.players.some(
 );
 if (!isParticipant) return prev;
 return clearAfk(base, action.now);
+}
+
+if (action.type === 'trigger_afk') {
+if (
+base.status !== 'WAITING_DUEL' &&
+base.status !== 'PLAYING'
+) {
+return prev;
+}
+return withSound(
+{
+...base,
+afkWarning: {
+active: true,
+secondsLeft: base.settings.afkCountdownSec,
+totalSeconds: base.settings.afkCountdownSec
+}
+},
+'afk'
+);
 }
 
 if (action.type === 'select_slot') {

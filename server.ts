@@ -276,21 +276,51 @@ JSON.stringify(persist, null, 2),
 }
 }
 
-function getLocalIp(): string {
+// rank local ipv4 interfaces preferring real wifi/ethernet lan
+// skips docker, vpn tunnels, and link-local virtual bridges
+function getLocalIpInfo(): {
+ip: string;
+candidates: { iface: string; address: string }[];
+} {
 const nets = os.networkInterfaces();
+const skipRe =
+/^(lo|docker|veth|br-|virbr|tun|tap|wg|tailscale|zt|vbox|vmnet)/i;
+const found: {
+iface: string;
+address: string;
+score: number;
+}[] = [];
+
 for (const name of Object.keys(nets)) {
+if (skipRe.test(name)) continue;
 const list = nets[name] || [];
 for (const net of list) {
 if (
-net.family === 'IPv4' &&
-!net.internal &&
-!net.address.startsWith('169.254.')
+net.family !== 'IPv4' ||
+net.internal ||
+net.address.startsWith('169.254.')
 ) {
-return net.address;
+continue;
+}
+let score = 10;
+if (/^(wlan|wi-?fi|eth|en\d|enp)/i.test(name)) score += 30;
+if (net.address.startsWith('192.168.')) score += 40;
+else if (net.address.startsWith('10.')) score += 20;
+else if (/^172\.(1[6-9]|2\d|3[01])\./.test(net.address)) {
+score += 15;
+}
+found.push({ iface: name, address: net.address, score });
 }
 }
-}
-return '127.0.0.1';
+
+found.sort((a, b) => b.score - a.score);
+return {
+ip: found[0]?.address || '127.0.0.1',
+candidates: found.map((f) => ({
+iface: f.iface,
+address: f.address
+}))
+};
 }
 
 let arcadeState: ArcadeState = loadArcadeState();
@@ -509,13 +539,35 @@ res.json(arcadeState);
 });
 
 app.get('/api/network', (_req, res) => {
-const ip = getLocalIp();
+const info = getLocalIpInfo();
 res.json({
-ip,
+ip: info.ip,
 port: PORT,
-lanOrigin: `http://${ip}:${PORT}`
+lanOrigin: `http://${info.ip}:${PORT}`,
+candidates: info.candidates
 });
 });
+
+// dev-only debug shortcuts (never exposed in production builds)
+if (!IS_PROD) {
+app.post('/api/debug/trigger-afk', (_req, res) => {
+const updated = dispatchArcade({
+type: 'trigger_afk',
+now: Date.now()
+});
+res.json({ ok: true, state: updated });
+});
+
+app.post('/api/debug/reset', (_req, res) => {
+const updated = dispatchArcade({
+type: 'return_to_attract',
+nextSoloToken: makeToken(),
+nextDuelToken: makeToken(),
+now: Date.now()
+});
+res.json({ ok: true, state: updated });
+});
+}
 
 // player joins solo or duel by presenting scanned qr token
 app.post('/api/arcade/join', (req, res) => {

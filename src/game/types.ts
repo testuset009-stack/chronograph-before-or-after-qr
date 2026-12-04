@@ -234,6 +234,10 @@ playerId: string;
 now: number;
 }
 | {
+type: 'trigger_afk';
+now: number;
+}
+| {
 type: 'tick_second';
 now: number;
 nextSoloToken: string;

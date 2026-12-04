@@ -12,6 +12,10 @@ seenIds: string[];
 
 const PROFILE_KEY = 'chrono_qr_player_v1';
 
+function getProfileKey(suffix?: string): string {
+return suffix ? `${PROFILE_KEY}_${suffix}` : PROFILE_KEY;
+}
+
 // generate lightweight browser player id once per device
 // persists in localstorage alongside name and seen cards
 function makePlayerId(): string {
@@ -26,9 +30,11 @@ return `pl-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 // load remembered name and seen card ids from localstorage
 // falls back cleanly if tv ip changed or storage is blocked
-export function loadLocalProfile(): LocalPlayerProfile {
+export function loadLocalProfile(
+suffix?: string
+): LocalPlayerProfile {
 try {
-const raw = window.localStorage.getItem(PROFILE_KEY);
+const raw = window.localStorage.getItem(getProfileKey(suffix));
 if (raw) {
 const parsed = JSON.parse(raw) as Partial<LocalPlayerProfile>;
 return {
@@ -55,14 +61,15 @@ seenIds: []
 // save updated player profile and merged seen card ids locally
 // caps seen list at 160 recent cards to stay tiny
 export function saveLocalProfile(
-profile: LocalPlayerProfile
+profile: LocalPlayerProfile,
+suffix?: string
 ): void {
 try {
 const uniqueSeen = Array.from(
 new Set(profile.seenIds)
 ).slice(-160);
 window.localStorage.setItem(
-PROFILE_KEY,
+getProfileKey(suffix),
 JSON.stringify({
 playerId: profile.playerId,
 name: profile.name,
