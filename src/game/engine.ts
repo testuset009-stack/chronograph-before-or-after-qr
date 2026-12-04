@@ -20,6 +20,7 @@ export const DUEL_BASE_CARDS = 10;
 export const DUEL_OVERTIME_STEP = 5;
 export const DUEL_MAX_TIMELINE = 6;
 export const MAX_LEADERBOARD = 15;
+export const DEFAULT_TURN_TIMER_SEC = 25;
 export const PLAYER_COLORS: [string, string] = [
 '#A855F7',
 '#38BDF8'
@@ -159,11 +160,12 @@ return timeline.length;
 }
 
 // insert resolved card into sorted timeline copy
-// highlights newly placed card with win or loss state
+// highlights newly placed card with win, loss, or timeout
 export function insertIntoTimeline(
 timeline: TimelineCard[],
 event: ChronoEvent,
-wasCorrect: boolean
+wasCorrect: boolean,
+timedOut = false
 ): TimelineCard[] {
 const cleaned = timeline.map((c) => ({
 ...c,
@@ -175,7 +177,8 @@ next.splice(idx, 0, {
 event,
 isAnchor: false,
 justPlaced: true,
-wasCorrect
+wasCorrect,
+timedOut
 });
 return next;
 }
@@ -374,6 +377,7 @@ lastResolvedCard: null,
 cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
+turnSecondsLeft: DEFAULT_TURN_TIMER_SEC,
 streak: 0,
 roundBank: 0,
 usedIds: [],
@@ -398,6 +402,7 @@ lang: 'uk',
 pack: 'all',
 prioritizeCustom: true,
 soundMuted: false,
+turnTimerSec: DEFAULT_TURN_TIMER_SEC,
 afkTimeoutSec: 180,
 afkCountdownSec: 15,
 resultsReturnSec: 12,
@@ -457,6 +462,7 @@ Math.round((now - state.startedAt) / 1000)
 const entryId = `rec-${now}-${Math.floor(Math.random() * 9999)}`;
 const entry: LeaderboardEntry = {
 id: entryId,
+playerId: player.playerId,
 name: player.name,
 score: finalScore,
 hits: player.hits,
@@ -520,6 +526,7 @@ lastResolvedCard: null,
 cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
+turnSecondsLeft: base.settings.turnTimerSec,
 streak: 0,
 roundBank: 0,
 usedIds: [],
@@ -583,6 +590,7 @@ lastResolvedCard: anchor.card,
 cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
+turnSecondsLeft: base.settings.turnTimerSec,
 streak: 0,
 roundBank: 0,
 usedIds: firstCard.usedIds,
@@ -691,6 +699,7 @@ lastResolvedCard: anchor.card,
 cardsPlayed: 0,
 targetCards: DUEL_BASE_CARDS,
 overtimeStage: 'none',
+turnSecondsLeft: base.settings.turnTimerSec,
 usedIds: firstCard.usedIds,
 duelReveal: null,
 winnerSlot: null,
@@ -729,6 +738,23 @@ totalSeconds: base.settings.afkCountdownSec
 },
 'afk'
 );
+}
+
+if (action.type === 'set_turn_timer') {
+if (
+base.status !== 'PLAYING' ||
+base.phase !== 'PLACING'
+) {
+return prev;
+}
+const clamped = Math.max(
+1,
+Math.min(60, Math.round(action.seconds))
+);
+return {
+...base,
+turnSecondsLeft: clamped
+};
 }
 
 if (action.type === 'select_slot') {
@@ -867,6 +893,7 @@ event: card,
 selectedSlot: p.selectedSlot,
 correctSlot: trueSlot,
 isCorrect: true,
+timedOut: false,
 baseStepPoints: baseStep,
 precisionBonus: precBonus,
 gapYears: chosenBound?.gapYears ?? null,
@@ -904,6 +931,7 @@ event: card,
 selectedSlot: p.selectedSlot,
 correctSlot: trueSlot,
 isCorrect: false,
+timedOut: false,
 baseStepPoints: 0,
 precisionBonus: 0,
 gapYears: chosenBound?.gapYears ?? null,
@@ -917,10 +945,37 @@ burnedPoints: burned
 }
 
 // synchronous duel evaluates both players simultaneously
+// player who never locked in before timer gets timedOut miss
 const outcomes: DuelPlayerOutcome[] = [];
 let anyCorrect = false;
+let anyTimedOut = false;
 const nextPlayers = base.players.map((p) => {
-const slot = p.selectedSlot ?? 0;
+const didAnswer = p.lockedIn && p.selectedSlot !== null;
+if (!didAnswer) {
+anyTimedOut = true;
+outcomes.push({
+playerId: p.playerId,
+name: p.name,
+color: p.color,
+selectedSlot: null,
+isCorrect: false,
+timedOut: true,
+basePoints: 0,
+streakBonus: 0,
+precisionBonus: 0,
+totalPoints: 0
+});
+return {
+...p,
+misses: p.misses + 1,
+streak: 0,
+selectedSlot: null,
+lockedIn: false,
+readyNext: false
+};
+}
+
+const slot = p.selectedSlot as number;
 const ok = evaluateSlotGuess(base.timeline, slot, card.year);
 if (ok) anyCorrect = true;
 const b = bounds[slot];
@@ -934,6 +989,7 @@ name: p.name,
 color: p.color,
 selectedSlot: slot,
 isCorrect: ok,
+timedOut: false,
 basePoints: basePts,
 streakBonus,
 precisionBonus: precBonus,
@@ -955,13 +1011,14 @@ readyNext: false
 const nextTimeline = insertIntoTimeline(
 base.timeline,
 card,
-anyCorrect
+anyCorrect,
+!anyCorrect && anyTimedOut
 );
 const trueBound = bounds[trueSlot];
 
 return withSound(
 {
-...clearAfk(base, action.now),
+...base,
 phase: 'RESULT_DUEL',
 players: nextPlayers,
 timeline: nextTimeline,
@@ -974,7 +1031,7 @@ gapYears: trueBound?.gapYears ?? null,
 outcomes
 }
 },
-anyCorrect ? 'win' : 'loss'
+anyCorrect ? 'win' : anyTimedOut ? 'timeup' : 'loss'
 );
 }
 
@@ -1028,6 +1085,7 @@ phase: 'PLACING',
 timeline: nextTimeline,
 currentCard: draw.card,
 usedIds: draw.usedIds,
+turnSecondsLeft: afterBank.settings.turnTimerSec,
 soloReveal: null
 },
 'bank'
@@ -1076,6 +1134,7 @@ phase: 'PLACING',
 timeline: nextTimeline,
 currentCard: draw.card,
 usedIds: draw.usedIds,
+turnSecondsLeft: base.settings.turnTimerSec,
 soloReveal: null
 },
 'slot'
@@ -1159,9 +1218,14 @@ false,
 rng
 );
 
+const nextBase =
+action.type === 'duel_ready_next'
+? clearAfk(base, action.now)
+: base;
+
 return withSound(
 {
-...clearAfk(base, action.now),
+...nextBase,
 phase: 'PLACING',
 players: players.map((p) => ({
 ...p,
@@ -1174,6 +1238,7 @@ currentCard: draw.card,
 usedIds: draw.usedIds,
 targetCards: nextTarget,
 overtimeStage: nextOvertime,
+turnSecondsLeft: base.settings.turnTimerSec,
 duelReveal: null
 },
 'start'
@@ -1236,6 +1301,142 @@ totalSeconds: base.settings.afkCountdownSec
 'afk'
 );
 }
+
+// 25-second card decision countdown for solo and duel
+// does not touch lastActivityAt so full walkaway still triggers afk
+if (
+base.status === 'PLAYING' &&
+base.phase === 'PLACING' &&
+base.currentCard
+) {
+const left = base.turnSecondsLeft - 1;
+if (left > 0) {
+return withSound(
+{
+...base,
+turnSecondsLeft: left
+},
+left <= 5 ? 'tick' : 'none'
+);
+}
+
+// turn timer reached zero: resolve as no-answer miss
+const card = base.currentCard;
+const bounds = getSlotBounds(base.timeline);
+const trueSlot = findTrueSlot(base.timeline, card.year);
+const nextCardsPlayed = base.cardsPlayed + 1;
+
+if (base.mode === 'solo') {
+const p = base.players[0];
+if (!p) return prev;
+const burned = base.roundBank;
+const nextTimeline = insertIntoTimeline(
+base.timeline,
+card,
+false,
+true
+);
+const nextPlayer: ArcadePlayer = {
+...p,
+misses: p.misses + 1,
+streak: 0,
+selectedSlot: null,
+lockedIn: false
+};
+return withSound(
+{
+...base,
+phase: 'RESULT_SOLO_LOSS',
+turnSecondsLeft: 0,
+players: [nextPlayer],
+timeline: nextTimeline,
+lastResolvedCard: card,
+cardsPlayed: nextCardsPlayed,
+streak: 0,
+roundBank: 0,
+soloReveal: {
+event: card,
+selectedSlot: null,
+correctSlot: trueSlot,
+isCorrect: false,
+timedOut: true,
+baseStepPoints: 0,
+precisionBonus: 0,
+gapYears: null,
+autoBanked: false,
+awardedPoints: 0,
+burnedPoints: burned
+}
+},
+'timeup'
+);
+}
+
+// duel timeout: if someone answered, run reveal for them
+// if nobody answered, jump straight to dual no-answer reveal
+const anyLocked = base.players.some(
+(p) => p.lockedIn && p.selectedSlot !== null
+);
+if (anyLocked) {
+return withSound(
+{
+...base,
+phase: 'REVEALING',
+turnSecondsLeft: 0
+},
+'timeup'
+);
+}
+
+const outcomes: DuelPlayerOutcome[] = base.players.map(
+(p) => ({
+playerId: p.playerId,
+name: p.name,
+color: p.color,
+selectedSlot: null,
+isCorrect: false,
+timedOut: true,
+basePoints: 0,
+streakBonus: 0,
+precisionBonus: 0,
+totalPoints: 0
+})
+);
+const nextPlayers = base.players.map((p) => ({
+...p,
+misses: p.misses + 1,
+streak: 0,
+selectedSlot: null,
+lockedIn: false,
+readyNext: false
+}));
+const nextTimeline = insertIntoTimeline(
+base.timeline,
+card,
+false,
+true
+);
+const trueBound = bounds[trueSlot];
+
+return withSound(
+{
+...base,
+phase: 'RESULT_DUEL',
+turnSecondsLeft: 0,
+players: nextPlayers,
+timeline: nextTimeline,
+lastResolvedCard: card,
+cardsPlayed: nextCardsPlayed,
+duelReveal: {
+event: card,
+correctSlot: trueSlot,
+gapYears: trueBound?.gapYears ?? null,
+outcomes
+}
+},
+'timeup'
+);
+}
 }
 
 return prev;
@@ -1250,6 +1451,10 @@ return {
 ...base,
 settings: {
 ...nextSettings,
+turnTimerSec: Math.max(
+10,
+Math.min(60, Math.round(nextSettings.turnTimerSec))
+),
 afkTimeoutSec: Math.max(
 20,
 Math.min(900, Math.round(nextSettings.afkTimeoutSec))

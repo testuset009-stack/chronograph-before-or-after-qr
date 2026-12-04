@@ -27,7 +27,7 @@ color: string;
 
 interface ChronoCanvasProps {
 burstSeq: number;
-burstKind: 'none' | 'win' | 'jackpot' | 'loss';
+burstKind: 'none' | 'win' | 'jackpot' | 'loss' | 'timeup';
 }
 
 const POOL_SIZE = 150;
@@ -98,7 +98,7 @@ burstKind
 }: ChronoCanvasProps) {
 const canvasRef = useRef<HTMLCanvasElement | null>(null);
 const burstFnRef = useRef<
-((kind: 'win' | 'jackpot' | 'loss') => void) | null
+((kind: 'win' | 'jackpot' | 'loss' | 'timeup') => void) | null
 >(null);
 
 useEffect(() => {
@@ -257,13 +257,23 @@ w.maxLife = maxLife;
 w.color = color;
 }
 
-function spawnBurst(kind: 'win' | 'jackpot' | 'loss'): void {
+function spawnBurst(
+kind: 'win' | 'jackpot' | 'loss' | 'timeup'
+): void {
 const cx = width * 0.5;
 const cy = height * 0.44;
 const count =
-kind === 'jackpot' ? 90 : kind === 'win' ? 56 : 40;
+kind === 'jackpot'
+? 90
+: kind === 'win'
+? 56
+: kind === 'timeup'
+? 64
+: 40;
 const palette =
-kind === 'loss'
+kind === 'timeup'
+? ['#E2E8F0', '#CBD5E1', '#FB7185', '#C87544']
+: kind === 'loss'
 ? ['#FB7185', '#C87544', '#E11D48']
 : ['#C87544', '#2DD4BF', '#F3E8DC', '#A855F7'];
 
@@ -271,10 +281,12 @@ spawnWave(
 cx,
 cy,
 Math.max(width, height) * 0.5,
-kind === 'loss' ? '#FB7185' : '#C87544',
-0.8
+kind === 'loss' || kind === 'timeup' ? '#FB7185' : '#C87544',
+0.82
 );
-if (kind !== 'loss') {
+if (kind === 'timeup') {
+spawnWave(cx, cy, Math.max(width, height) * 0.36, '#CBD5E1', 0.9);
+} else if (kind !== 'loss') {
 spawnWave(cx, cy, Math.max(width, height) * 0.34, '#2DD4BF', 0.6);
 }
 
@@ -283,15 +295,29 @@ const p = pool[poolCursor];
 poolCursor = (poolCursor + 1) % POOL_SIZE;
 const ang = (Math.PI * 2 * i) / count + (i % 7) * 0.08;
 const speed =
-(kind === 'jackpot' ? 280 : 195) + (i % 9) * 28;
+(kind === 'jackpot'
+? 280
+: kind === 'timeup'
+? 160
+: 195) +
+(i % 9) * 28;
 p.active = true;
 p.x = cx + Math.cos(ang) * 20;
 p.y = cy + Math.sin(ang) * 20;
 p.vx = Math.cos(ang) * speed;
-p.vy = Math.sin(ang) * speed - (kind === 'loss' ? 20 : 90);
-p.size = kind === 'jackpot' ? 4.6 : 3.3;
+p.vy =
+kind === 'timeup'
+? Math.sin(ang) * speed - 150
+: Math.sin(ang) * speed - (kind === 'loss' ? 20 : 90);
+p.size =
+kind === 'timeup'
+? 6.4
+: kind === 'jackpot'
+? 4.6
+: 3.3;
 p.life = 0;
-p.maxLife = kind === 'loss' ? 0.74 : 1.15;
+p.maxLife =
+kind === 'timeup' ? 1.2 : kind === 'loss' ? 0.74 : 1.15;
 p.color = palette[i % palette.length];
 }
 }

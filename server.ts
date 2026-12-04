@@ -2,7 +2,6 @@
 // manages rotating qr tokens, seat auth, afk watchdog, and pin admin
 import crypto from 'crypto';
 import express, { Request, Response, NextFunction } from 'express';
-import fs from 'fs';
 import http from 'http';
 import os from 'os';
 import path from 'path';
@@ -15,24 +14,23 @@ createInitialArcadeState,
 sortAndCapLeaderboard
 } from './src/game/engine';
 import { ArcadeMode, ArcadeState, EngineAction } from './src/game/types';
+import {
+readJsonSafe,
+resolveDataDir,
+writeJsonAtomic
+} from './src/utils/atomicStore';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-const DATA_DIR = path.join(__dirname, 'data');
+// android tv apk passes private files dir via CHRONO_DATA_DIR
+// local dev falls back cleanly to ./data folder
+const DATA_DIR = resolveDataDir(path.join(__dirname, 'data'));
 const STATE_FILE = path.join(DATA_DIR, 'arcade-state.json');
 const PLAYERS_FILE = path.join(DATA_DIR, 'players.json');
 const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
-
-if (!fs.existsSync(DATA_DIR)) {
-try {
-fs.mkdirSync(DATA_DIR, { recursive: true });
-} catch {
-// skip if fs is read-only
-}
-}
 
 // create unguessable short token for each qr attract cycle
 // prevents manual url typing or stale tab hijack
@@ -68,12 +66,9 @@ return (process.env.ADMIN_PIN || '').trim();
 }
 
 function loadStoredAdminPin(): StoredAdminPin | null {
-try {
-if (fs.existsSync(ADMIN_FILE)) {
-const raw = JSON.parse(
-fs.readFileSync(ADMIN_FILE, 'utf8')
-) as Partial<StoredAdminPin>;
+const raw = readJsonSafe<Partial<StoredAdminPin>>(ADMIN_FILE);
 if (
+raw &&
 typeof raw.salt === 'string' &&
 typeof raw.hash === 'string' &&
 raw.salt &&
@@ -81,23 +76,11 @@ raw.hash
 ) {
 return { salt: raw.salt, hash: raw.hash };
 }
-}
-} catch {
-// ignore corrupt admin file
-}
 return null;
 }
 
 function saveStoredAdminPin(record: StoredAdminPin): void {
-try {
-fs.writeFileSync(
-ADMIN_FILE,
-JSON.stringify(record, null, 2),
-'utf8'
-);
-} catch {
-// ignore disk write error
-}
+writeJsonAtomic(ADMIN_FILE, record);
 }
 
 function verifyAdminPin(candidate: string): boolean {
@@ -115,55 +98,41 @@ function isValidPinFormat(pin: string): boolean {
 return /^\d{4,8}$/.test(pin);
 }
 
-// server-side player memory indexed by playerId and name
-// preserves seen card ids even when tv lan ip changes
+// server-side player memory indexed strictly by invisible playerId
+// prevents two players with the same name from sharing seen cards
 interface PlayersDb {
-byId: Record<string, { name: string; seenIds: string[]; updatedAt: number }>;
-byName: Record<string, string[]>;
+byId: Record<
+string,
+{ name: string; seenIds: string[]; updatedAt: number }
+>;
 recentNames: string[];
 }
 
 function loadPlayersDb(): PlayersDb {
-try {
-if (fs.existsSync(PLAYERS_FILE)) {
-const raw = JSON.parse(
-fs.readFileSync(PLAYERS_FILE, 'utf8')
-) as Partial<PlayersDb>;
+const raw = readJsonSafe<Partial<PlayersDb>>(PLAYERS_FILE);
+if (raw && typeof raw === 'object') {
 return {
 byId: raw.byId && typeof raw.byId === 'object' ? raw.byId : {},
-byName:
-raw.byName && typeof raw.byName === 'object' ? raw.byName : {},
 recentNames: Array.isArray(raw.recentNames)
 ? raw.recentNames.slice(0, 12)
 : []
 };
 }
-} catch {
-// fall back to clean players db
-}
-return { byId: {}, byName: {}, recentNames: [] };
+return { byId: {}, recentNames: [] };
 }
 
 const playersDb = loadPlayersDb();
 
 function savePlayersDb(): void {
-try {
-fs.writeFile(
-PLAYERS_FILE,
-JSON.stringify(playersDb, null, 2),
-() => {}
-);
-} catch {
-// ignore non-fatal disk error
-}
+writeJsonAtomic(PLAYERS_FILE, playersDb);
 }
 
 function normName(name: string): string {
 return name.trim().toLowerCase();
 }
 
-// merge phone seenIds with server seenIds by id and name
-// lets players avoid repeats even after lan dhcp ip change
+// merge phone seenIds with server record strictly by playerId
+// display name is visual only and never merges distinct players
 function mergePlayerProfile(
 playerId: string,
 name: string,
@@ -172,9 +141,8 @@ clientSeen: string[]
 const clean = cleanPlayerName(name);
 const key = normName(clean);
 const fromId = playersDb.byId[playerId]?.seenIds || [];
-const fromName = playersDb.byName[key] || [];
 const merged = Array.from(
-new Set([...fromId, ...fromName, ...clientSeen])
+new Set([...fromId, ...clientSeen])
 ).slice(-160);
 
 playersDb.byId[playerId] = {
@@ -182,7 +150,6 @@ name: clean,
 seenIds: merged,
 updatedAt: Date.now()
 };
-playersDb.byName[key] = merged;
 
 const nextRecent = [
 clean,
@@ -198,7 +165,6 @@ return merged;
 function recordCardSeenForActive(cardId: string | undefined): void {
 if (!cardId || arcadeState.players.length === 0) return;
 for (const p of arcadeState.players) {
-const key = normName(p.name);
 const cur = playersDb.byId[p.playerId]?.seenIds || [];
 if (!cur.includes(cardId)) {
 const next = [...cur, cardId].slice(-160);
@@ -207,7 +173,6 @@ name: p.name,
 seenIds: next,
 updatedAt: Date.now()
 };
-playersDb.byName[key] = next;
 }
 }
 savePlayersDb();
@@ -231,11 +196,7 @@ makeToken(),
 Date.now()
 );
 fresh.recentNames = playersDb.recentNames;
-try {
-if (fs.existsSync(STATE_FILE)) {
-const raw = JSON.parse(
-fs.readFileSync(STATE_FILE, 'utf8')
-) as Partial<ArcadeState>;
+const raw = readJsonSafe<Partial<ArcadeState>>(STATE_FILE);
 if (raw && typeof raw === 'object') {
 return {
 ...fresh,
@@ -252,28 +213,16 @@ settings: {
 recentNames: playersDb.recentNames
 };
 }
-}
-} catch {
-// fall back to fresh cabinet state
-}
 return fresh;
 }
 
 function saveArcadeState(state: ArcadeState): void {
-try {
 const persist = {
 leaderboard: state.leaderboard,
 customCards: state.customCards,
 settings: state.settings
 };
-fs.writeFile(
-STATE_FILE,
-JSON.stringify(persist, null, 2),
-() => {}
-);
-} catch {
-// ignore non-fatal disk write errors
-}
+writeJsonAtomic(STATE_FILE, persist);
 }
 
 // rank local ipv4 interfaces preferring real wifi/ethernet lan
@@ -558,6 +507,14 @@ now: Date.now()
 res.json({ ok: true, state: updated });
 });
 
+app.post('/api/debug/fast-timer', (_req, res) => {
+const updated = dispatchArcade({
+type: 'set_turn_timer',
+seconds: 3
+});
+res.json({ ok: true, state: updated });
+});
+
 app.post('/api/debug/reset', (_req, res) => {
 const updated = dispatchArcade({
 type: 'return_to_attract',
@@ -568,6 +525,40 @@ now: Date.now()
 res.json({ ok: true, state: updated });
 });
 }
+
+// restore active player seat after phone reload or screen lock
+app.post('/api/arcade/reattach', (req, res) => {
+const body = req.body as {
+seatToken?: string;
+playerId?: string;
+};
+const seatToken =
+typeof body.seatToken === 'string' ? body.seatToken.trim() : '';
+const playerId =
+typeof body.playerId === 'string' ? body.playerId.trim() : '';
+
+if (!seatToken || !playerId) {
+res.status(403).json({ ok: false, error: 'expired' });
+return;
+}
+
+const mappedPlayer = activeSeats.get(seatToken);
+const stillSeated = arcadeState.players.some(
+(p) => p.playerId === playerId
+);
+if (!mappedPlayer || mappedPlayer !== playerId || !stillSeated) {
+res.status(403).json({ ok: false, error: 'expired' });
+return;
+}
+
+res.json({
+ok: true,
+seatToken,
+playerId,
+seenIds: playersDb.byId[playerId]?.seenIds || [],
+state: arcadeState
+});
+});
 
 // player joins solo or duel by presenting scanned qr token
 app.post('/api/arcade/join', (req, res) => {
@@ -600,6 +591,23 @@ mode === 'solo' ? arcadeState.soloToken : arcadeState.duelToken;
 // reject stale or manually guessed tokens immediately
 if (!token || !timingSafeStrEqual(token, expectedToken)) {
 res.status(403).json({ ok: false, error: 'invalid_token' });
+return;
+}
+
+// allow already-seated playerId to resume seamlessly on reload
+const alreadySeated = arcadeState.players.some(
+(p) => p.playerId === playerId
+);
+if (alreadySeated && arcadeState.mode === mode) {
+const seatToken = makeToken(18);
+activeSeats.set(seatToken, playerId);
+res.json({
+ok: true,
+seatToken,
+playerId,
+seenIds: playersDb.byId[playerId]?.seenIds || clientSeen,
+state: arcadeState
+});
 return;
 }
 

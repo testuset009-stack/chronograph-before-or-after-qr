@@ -35,6 +35,7 @@ export type SoundCue =
 | 'reveal'
 | 'win'
 | 'loss'
+| 'timeup'
 | 'bank'
 | 'jackpot'
 | 'tick'
@@ -56,6 +57,7 @@ event: ChronoEvent;
 isAnchor?: boolean;
 justPlaced?: boolean;
 wasCorrect?: boolean;
+timedOut?: boolean;
 }
 
 export interface SlotBounds {
@@ -83,9 +85,10 @@ readyNext: boolean;
 
 export interface SoloReveal {
 event: ChronoEvent;
-selectedSlot: number;
+selectedSlot: number | null;
 correctSlot: number;
 isCorrect: boolean;
+timedOut: boolean;
 baseStepPoints: number;
 precisionBonus: number;
 gapYears: number | null;
@@ -98,8 +101,9 @@ export interface DuelPlayerOutcome {
 playerId: string;
 name: string;
 color: string;
-selectedSlot: number;
+selectedSlot: number | null;
 isCorrect: boolean;
+timedOut: boolean;
 basePoints: number;
 streakBonus: number;
 precisionBonus: number;
@@ -115,6 +119,7 @@ outcomes: DuelPlayerOutcome[];
 
 export interface LeaderboardEntry {
 id: string;
+playerId?: string;
 name: string;
 score: number;
 hits: number;
@@ -136,6 +141,7 @@ lang: Language;
 pack: PackId;
 prioritizeCustom: boolean;
 soundMuted: boolean;
+turnTimerSec: number;
 afkTimeoutSec: number;
 afkCountdownSec: number;
 resultsReturnSec: number;
@@ -156,6 +162,7 @@ lastResolvedCard: ChronoEvent | null;
 cardsPlayed: number;
 targetCards: number;
 overtimeStage: OvertimeStage;
+turnSecondsLeft: number;
 streak: number;
 roundBank: number;
 usedIds: string[];
@@ -236,6 +243,10 @@ now: number;
 | {
 type: 'trigger_afk';
 now: number;
+}
+| {
+type: 'set_turn_timer';
+seconds: number;
 }
 | {
 type: 'tick_second';

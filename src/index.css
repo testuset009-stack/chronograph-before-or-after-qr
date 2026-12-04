@@ -302,6 +302,89 @@ to { transform: rotate(0deg); }
 animation: gear-spin-rev 18s linear infinite;
 }
 
+/* heavy copper stamp drop for no-answer timeout */
+/* makes timeout instantly distinct from normal miss */
+@keyframes timeout-stamp {
+0% {
+opacity: 0;
+transform: translate3d(0, -18px, 0) scale(1.28) rotate(-6deg);
+}
+58% {
+opacity: 1;
+transform: translate3d(0, 3px, 0) scale(0.96) rotate(1.5deg);
+}
+100% {
+opacity: 1;
+transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+}
+}
+
+.animate-timeout-stamp {
+animation: timeout-stamp 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+will-change: transform, opacity;
+}
+
+/* jammed pocket-chronometer shudder at zero */
+/* short mechanical rattle then brief rest */
+@keyframes clock-jam {
+0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+12% { transform: translate3d(-2px, 0, 0) rotate(-6deg); }
+24% { transform: translate3d(2px, 0, 0) rotate(6deg); }
+36% { transform: translate3d(-1.5px, 0, 0) rotate(-4deg); }
+48% { transform: translate3d(1.5px, 0, 0) rotate(3deg); }
+60% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+.animate-clock-jam {
+transform-box: fill-box;
+transform-origin: 50% 56%;
+animation: clock-jam 1.4s ease-in-out infinite;
+}
+
+/* rising steam puffs escaping jammed valve */
+/* compositor-only translate and opacity fade */
+@keyframes steam-puff {
+0% {
+opacity: 0;
+transform: translate3d(0, 6px, 0) scale(0.6);
+}
+28% {
+opacity: 0.72;
+}
+100% {
+opacity: 0;
+transform: translate3d(0, -14px, 0) scale(1.75);
+}
+}
+
+.animate-steam-puff {
+transform-box: fill-box;
+transform-origin: center;
+animation: steam-puff 1.6s ease-out infinite;
+}
+
+.animate-steam-puff-delay {
+transform-box: fill-box;
+transform-origin: center;
+animation: steam-puff 1.6s ease-out 0.45s infinite;
+}
+
+.animate-steam-puff-late {
+transform-box: fill-box;
+transform-origin: center;
+animation: steam-puff 1.6s ease-out 0.9s infinite;
+}
+
+/* urgent pulse when card timer hits 5 seconds or less */
+@keyframes timer-urgent {
+0%, 100% { transform: scale(1); }
+50% { transform: scale(1.06); }
+}
+
+.animate-timer-urgent {
+animation: timer-urgent 0.75s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
 .fox[data-pose="running"] .fox-part,
 .animate-chrono-shake,
@@ -316,7 +399,13 @@ animation: gear-spin-rev 18s linear infinite;
 .animate-neon-land,
 .animate-neon-spin,
 .animate-gear-spin,
-.animate-gear-rev {
+.animate-gear-rev,
+.animate-timeout-stamp,
+.animate-clock-jam,
+.animate-steam-puff,
+.animate-steam-puff-delay,
+.animate-steam-puff-late,
+.animate-timer-urgent {
 animation: none !important;
 transition: none !important;
 }

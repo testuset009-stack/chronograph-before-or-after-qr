@@ -266,6 +266,7 @@ else if (cue === 'reveal') this.playRatchet(1.1);
 else if (cue === 'win') this.playWin();
 else if (cue === 'jackpot') this.playJackpot();
 else if (cue === 'loss') this.playLoss();
+else if (cue === 'timeup') this.playTimeUp();
 else if (cue === 'bank') this.playBank();
 else if (cue === 'tick') this.playTick();
 else if (cue === 'afk') this.playAfk();

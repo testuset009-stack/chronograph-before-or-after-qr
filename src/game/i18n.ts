@@ -39,6 +39,9 @@ lockedIn: string;
 choosing: string;
 correctBadge: string;
 missBadge: string;
+noAnswerBadge: string;
+timeExpiredSub: string;
+turnTimerLabel: string;
 bankBurned: string;
 autoBanked: string;
 newRecordBadge: string;
@@ -148,6 +151,9 @@ lockedIn: 'Готовий',
 choosing: 'Обирає...',
 correctBadge: 'ВІРНО!',
 missBadge: 'ПРОМАХ!',
+noAnswerBadge: 'НЕМАЄ ВІДПОВІДІ!',
+timeExpiredSub: 'Час на хід вичерпано',
+turnTimerLabel: 'Час на вибір',
 bankBurned: 'Банк ланцюжка згорів',
 autoBanked: 'Серія з 5! Банк зафіксовано!',
 newRecordBadge: 'НОВИЙ РЕКОРД АВТОМАТА!',
@@ -257,6 +263,9 @@ lockedIn: 'Ready',
 choosing: 'Picking...',
 correctBadge: 'CORRECT!',
 missBadge: 'MISS!',
+noAnswerBadge: 'NO ANSWER!',
+timeExpiredSub: 'Decision timer expired',
+turnTimerLabel: 'Time left',
 bankBurned: 'Chain bank burned',
 autoBanked: '5-card streak! Bank locked!',
 newRecordBadge: 'NEW ARCADE RECORD!',

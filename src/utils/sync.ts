@@ -8,16 +8,31 @@ export interface LocalPlayerProfile {
 playerId: string;
 name: string;
 seenIds: string[];
+bestScore: number;
+gamesPlayed: number;
+lastPlayedAt: number;
+}
+
+export interface SavedSeat {
+seatToken: string;
+playerId: string;
+mode: ArcadeMode;
+savedAt: number;
 }
 
 const PROFILE_KEY = 'chrono_qr_player_v1';
+const SEAT_KEY = 'chrono_qr_seat_v1';
 
 function getProfileKey(suffix?: string): string {
 return suffix ? `${PROFILE_KEY}_${suffix}` : PROFILE_KEY;
 }
 
-// generate lightweight browser player id once per device
-// persists in localstorage alongside name and seen cards
+function getSeatKey(suffix?: string): string {
+return suffix ? `${SEAT_KEY}_${suffix}` : SEAT_KEY;
+}
+
+// generate invisible persistent player uuid once per device
+// stays tied to phone even if display name changes later
 function makePlayerId(): string {
 if (
 typeof crypto !== 'undefined' &&
@@ -28,8 +43,8 @@ return crypto.randomUUID();
 return `pl-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
-// load remembered name and seen card ids from localstorage
-// falls back cleanly if tv ip changed or storage is blocked
+// load full player profile from localstorage
+// creates and stores invisible playerId immediately on first visit
 export function loadLocalProfile(
 suffix?: string
 ): LocalPlayerProfile {
@@ -37,29 +52,53 @@ try {
 const raw = window.localStorage.getItem(getProfileKey(suffix));
 if (raw) {
 const parsed = JSON.parse(raw) as Partial<LocalPlayerProfile>;
-return {
-playerId:
+const existingId =
 typeof parsed.playerId === 'string' && parsed.playerId
 ? parsed.playerId
-: makePlayerId(),
+: makePlayerId();
+const loaded: LocalPlayerProfile = {
+playerId: existingId,
 name: typeof parsed.name === 'string' ? parsed.name : '',
 seenIds: Array.isArray(parsed.seenIds)
 ? parsed.seenIds.filter((x): x is string => typeof x === 'string')
-: []
+: [],
+bestScore:
+typeof parsed.bestScore === 'number' &&
+Number.isFinite(parsed.bestScore)
+? parsed.bestScore
+: 0,
+gamesPlayed:
+typeof parsed.gamesPlayed === 'number' &&
+Number.isFinite(parsed.gamesPlayed)
+? parsed.gamesPlayed
+: 0,
+lastPlayedAt:
+typeof parsed.lastPlayedAt === 'number'
+? parsed.lastPlayedAt
+: 0
 };
+if (!parsed.playerId) {
+saveLocalProfile(loaded, suffix);
+}
+return loaded;
 }
 } catch {
 // ignore private-mode storage blocks
 }
-return {
+const fresh: LocalPlayerProfile = {
 playerId: makePlayerId(),
 name: '',
-seenIds: []
+seenIds: [],
+bestScore: 0,
+gamesPlayed: 0,
+lastPlayedAt: 0
 };
+saveLocalProfile(fresh, suffix);
+return fresh;
 }
 
-// save updated player profile and merged seen card ids locally
-// caps seen list at 160 recent cards to stay tiny
+// save player name, invisible id, seen cards, and personal stats
+// caps seen list at 160 recent cards to keep storage tiny
 export function saveLocalProfile(
 profile: LocalPlayerProfile,
 suffix?: string
@@ -73,11 +112,63 @@ getProfileKey(suffix),
 JSON.stringify({
 playerId: profile.playerId,
 name: profile.name,
-seenIds: uniqueSeen
+seenIds: uniqueSeen,
+bestScore: profile.bestScore || 0,
+gamesPlayed: profile.gamesPlayed || 0,
+lastPlayedAt: profile.lastPlayedAt || 0
 })
 );
 } catch {
 // ignore storage quota failures
+}
+}
+
+// store active seat token so accidental tab reload keeps game alive
+// cleared automatically once match ends or server rotates tokens
+export function loadSavedSeat(suffix?: string): SavedSeat | null {
+try {
+const raw = window.localStorage.getItem(getSeatKey(suffix));
+if (!raw) return null;
+const parsed = JSON.parse(raw) as Partial<SavedSeat>;
+if (
+typeof parsed.seatToken === 'string' &&
+parsed.seatToken &&
+typeof parsed.playerId === 'string' &&
+parsed.playerId &&
+(parsed.mode === 'solo' || parsed.mode === 'duel')
+) {
+return {
+seatToken: parsed.seatToken,
+playerId: parsed.playerId,
+mode: parsed.mode,
+savedAt: typeof parsed.savedAt === 'number' ? parsed.savedAt : 0
+};
+}
+} catch {
+// skip unreadable seat
+}
+return null;
+}
+
+export function saveActiveSeat(
+seat: SavedSeat,
+suffix?: string
+): void {
+try {
+window.localStorage.setItem(
+getSeatKey(suffix),
+JSON.stringify(seat)
+);
+} catch {
+// ignore storage write block
+}
+}
+
+export function clearSavedSeat(suffix?: string): void {
+try {
+window.localStorage.removeItem(getSeatKey(suffix));
+} catch {
+// ignore storage error
 }
 }
 
@@ -226,6 +317,24 @@ headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify(payload)
 });
 return (await res.json()) as PlayerActionResult;
+} catch {
+return { ok: false, error: 'bad_request' };
+}
+}
+
+// restore seated player session after tab reload or screen sleep
+// succeeds only while cabinet match is still running for same id
+export async function reattachArcadeSession(payload: {
+seatToken: string;
+playerId: string;
+}): Promise<JoinResult> {
+try {
+const res = await fetch('/api/arcade/reattach', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+});
+return (await res.json()) as JoinResult;
 } catch {
 return { ok: false, error: 'bad_request' };
 }

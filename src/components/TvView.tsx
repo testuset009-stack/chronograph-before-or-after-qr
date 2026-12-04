@@ -8,6 +8,7 @@ import { chronoSound } from '../utils/sound';
 import { AfkOverlay } from './AfkOverlay';
 import { ChronoCanvas } from './ChronoCanvas';
 import { PurpleFoxMark } from './FoxLogo';
+import { NoAnswerStamp } from './NoAnswerStamp';
 import { Odometer } from './Odometer';
 import { QrCodeSvg } from './QrCodeSvg';
 import { SteampunkTimeline } from './SteampunkTimeline';
@@ -58,7 +59,7 @@ const frameRef = useRef<HTMLDivElement | null>(null);
 const lastSoundSeqRef = useRef(state.soundSeq);
 const [burst, setBurst] = useState<{
 seq: number;
-kind: 'none' | 'win' | 'jackpot' | 'loss';
+kind: 'none' | 'win' | 'jackpot' | 'loss' | 'timeup';
 }>({ seq: 0, kind: 'none' });
 const [stageBox, setStageBox] = useState(() =>
 getInitialBox(topOffsetPx)
@@ -128,7 +129,8 @@ chronoSound.playCue(state.soundCue);
 if (
 state.soundCue === 'win' ||
 state.soundCue === 'jackpot' ||
-state.soundCue === 'loss'
+state.soundCue === 'loss' ||
+state.soundCue === 'timeup'
 ) {
 setBurst({ seq: state.soundSeq, kind: state.soundCue });
 }
@@ -252,9 +254,47 @@ Purple Fox Studio · Steampunk Arcade
 </div>
 </div>
 
-{/* active progress badge during gameplay */}
+{/* active progress badge & 25s chronometer during gameplay */}
 {state.status === 'PLAYING' && (
 <div className="flex items-center gap-4">
+{state.phase === 'PLACING' && (
+<div
+data-testid="tv-turn-timer"
+className={`flex items-center gap-3 rounded-xl border-2 px-5 py-2 font-mono tabular-nums ${
+state.turnSecondsLeft <= 5
+? 'border-[#FB7185] bg-[#3B141C] text-[#FDA4AF] animate-timer-urgent'
+: 'border-[#C87544]/75 bg-[#22130D] text-[#E3A074]'
+}`}
+>
+<span className="text-sm font-bold tracking-wider text-[#D6B8A3]">
+{t.turnTimerLabel}
+</span>
+<span className="text-3xl font-black">
+{String(state.turnSecondsLeft).padStart(2, '0')}
+{t.afkSecondsUnit}
+</span>
+<div className="h-2.5 w-24 overflow-hidden rounded-full bg-[#120A07]">
+<div
+className={`h-full transition-all duration-700 ease-linear ${
+state.turnSecondsLeft <= 5
+? 'bg-[#FB7185]'
+: 'bg-[#2DD4BF]'
+}`}
+style={{
+width: `${Math.max(
+0,
+Math.min(
+100,
+(state.turnSecondsLeft /
+Math.max(1, state.settings.turnTimerSec)) *
+100
+)
+)}%`
+}}
+/>
+</div>
+</div>
+)}
 <div className="rounded-xl border-2 border-[#C87544]/65 bg-[#20130D] px-6 py-2.5 font-mono text-2xl font-black text-[#F3E8DC] tabular-nums">
 {t.cardProgress}{' '}
 {Math.min(
@@ -665,6 +705,18 @@ status={odoStatus}
 
 {state.phase === 'RESULT_SOLO_LOSS' && state.soloReveal && (
 <div className="text-left">
+{state.soloReveal.timedOut ? (
+<NoAnswerStamp
+lang={lang}
+size="lg"
+subText={
+state.soloReveal.burnedPoints > 0
+? `${t.bankBurned}: -${state.soloReveal.burnedPoints}`
+: t.timeExpiredSub
+}
+/>
+) : (
+<>
 <div className="font-display text-4xl font-black text-rose-400">
 {t.missBadge}
 </div>
@@ -672,6 +724,8 @@ status={odoStatus}
 <div className="mt-1 font-mono text-2xl font-bold text-rose-300">
 {t.bankBurned}: -{state.soloReveal.burnedPoints}
 </div>
+)}
+</>
 )}
 </div>
 )}
@@ -695,6 +749,11 @@ style={{ color: o.color }}
 >
 {o.name}
 </div>
+{o.timedOut ? (
+<div className="mt-1.5">
+<NoAnswerStamp lang={lang} size="sm" />
+</div>
+) : (
 <div
 className={`font-mono text-3xl font-black tabular-nums ${
 o.isCorrect ? 'text-[#5EEAD4]' : 'text-rose-300'
@@ -702,6 +761,7 @@ o.isCorrect ? 'text-[#5EEAD4]' : 'text-rose-300'
 >
 {o.isCorrect ? `+${o.totalPoints}` : '+0'}
 </div>
+)}
 </div>
 ))}
 </div>

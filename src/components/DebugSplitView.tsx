@@ -60,6 +60,12 @@ await fetch('/api/debug/trigger-afk', { method: 'POST' }).catch(
 );
 }
 
+async function triggerFastTimer(): Promise<void> {
+await fetch('/api/debug/fast-timer', { method: 'POST' }).catch(
+() => {}
+);
+}
+
 async function resetArcade(): Promise<void> {
 await fetch('/api/debug/reset', { method: 'POST' }).catch(() => {});
 }
@@ -108,6 +114,17 @@ onClick={openExpiredTest}
 className="rounded-lg border border-[#C87544]/60 bg-[#25150E] px-2.5 py-1.5 font-bold text-[#D6B8A3]"
 >
 Тест старого QR
+</button>
+<button
+type="button"
+disabled={
+state.status !== 'PLAYING' ||
+state.phase !== 'PLACING'
+}
+onClick={triggerFastTimer}
+className="rounded-lg border border-[#FB7185]/70 bg-[#34151B] px-2.5 py-1.5 font-bold text-[#FDA4AF] disabled:opacity-40"
+>
+Таймер → 3с
 </button>
 <button
 type="button"

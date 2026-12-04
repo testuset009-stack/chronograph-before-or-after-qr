@@ -1,17 +1,22 @@
 // smartphone qr player controller for solo and sync 1v1 duel
 // remembers name and seen cards in localstorage and syncs with tv
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getSlotBounds, SOLO_LADDER_TOTALS } from '../game/engine';
 import { getCopy } from '../game/i18n';
 import { ArcadeMode, ArcadeState } from '../game/types';
 import {
+clearSavedSeat,
 joinArcadeSession,
 loadLocalProfile,
+loadSavedSeat,
+reattachArcadeSession,
+saveActiveSeat,
 saveLocalProfile,
 sendPlayerAction
 } from '../utils/sync';
 import { AfkOverlay } from './AfkOverlay';
 import { PurpleFoxMark } from './FoxLogo';
+import { NoAnswerStamp } from './NoAnswerStamp';
 
 interface PlayerViewProps {
 state: ArcadeState;
@@ -37,10 +42,47 @@ const [nameInput, setNameInput] = useState(
 () => loadLocalProfile(urlParams.sim).name
 );
 const [seatToken, setSeatToken] = useState<string | null>(null);
+const [checkingSeat, setCheckingSeat] = useState(true);
 const [lockReason, setLockReason] = useState<
 'none' | 'expired' | 'busy'
 >('none');
 const [submitting, setSubmitting] = useState(false);
+const recordedResultRef = useRef<number>(0);
+
+// auto-restore active seat on page reload or phone wake
+useEffect(() => {
+let active = true;
+const saved = loadSavedSeat(urlParams.sim);
+if (!saved || saved.playerId !== profile.playerId) {
+setCheckingSeat(false);
+return;
+}
+reattachArcadeSession({
+seatToken: saved.seatToken,
+playerId: saved.playerId
+})
+.then((res) => {
+if (!active) return;
+if (res.ok && res.seatToken) {
+setSeatToken(res.seatToken);
+setLockReason('none');
+if (res.seenIds && res.seenIds.length > 0) {
+const next = { ...profile, seenIds: res.seenIds };
+setProfile(next);
+saveLocalProfile(next, urlParams.sim);
+}
+} else {
+clearSavedSeat(urlParams.sim);
+}
+setCheckingSeat(false);
+})
+.catch(() => {
+if (active) setCheckingSeat(false);
+});
+return () => {
+active = false;
+};
+}, []);
 
 const myPlayer = useMemo(() => {
 if (!seatToken) return null;
@@ -52,14 +94,35 @@ null
 
 // detect when session ended or rotated while player was away
 useEffect(() => {
-if (seatToken && !myPlayer) {
+if (seatToken && !myPlayer && state.version > 1) {
 setSeatToken(null);
+clearSavedSeat(urlParams.sim);
 setLockReason('expired');
 }
-}, [seatToken, myPlayer]);
+}, [seatToken, myPlayer, state.version, urlParams.sim]);
+
+// save personal best score to localstorage once match ends
+useEffect(() => {
+if (
+state.status === 'RESULTS' &&
+myPlayer &&
+recordedResultRef.current !== state.startedAt
+) {
+recordedResultRef.current = state.startedAt;
+const next = {
+...profile,
+bestScore: Math.max(profile.bestScore, myPlayer.score),
+gamesPlayed: profile.gamesPlayed + 1,
+lastPlayedAt: Date.now()
+};
+setProfile(next);
+saveLocalProfile(next, urlParams.sim);
+}
+}, [state.status, state.startedAt, myPlayer, profile, urlParams.sim]);
 
 // validate qr token before joining
 const preJoinCheck = useMemo(() => {
+if (checkingSeat) return 'checking';
 if (seatToken) return 'seated';
 if (lockReason === 'expired') return 'expired';
 if (lockReason === 'busy') return 'busy';
@@ -71,6 +134,13 @@ urlParams.mode === 'solo'
 
 if (!urlParams.token || urlParams.token !== expected) {
 return 'expired';
+}
+// allow same playerId to re-enter active game smoothly
+const alreadyInGame = state.players.some(
+(p) => p.playerId === profile.playerId
+);
+if (alreadyInGame && state.mode === urlParams.mode) {
+return 'ready';
 }
 if (urlParams.mode === 'solo' && state.status !== 'ATTRACT') {
 return 'busy';
@@ -85,6 +155,7 @@ if (!okDuel) return 'busy';
 }
 return 'ready';
 }, [
+checkingSeat,
 seatToken,
 lockReason,
 urlParams.mode,
@@ -93,7 +164,8 @@ state.soloToken,
 state.duelToken,
 state.status,
 state.mode,
-state.players.length
+state.players,
+profile.playerId
 ]);
 
 async function handleJoin(e: FormEvent): Promise<void> {
@@ -118,12 +190,23 @@ return;
 }
 
 const nextProfile = {
+...profile,
 playerId: res.playerId || profile.playerId,
 name: trimmed,
-seenIds: res.seenIds || profile.seenIds
+seenIds: res.seenIds || profile.seenIds,
+lastPlayedAt: Date.now()
 };
 setProfile(nextProfile);
 saveLocalProfile(nextProfile, urlParams.sim);
+saveActiveSeat(
+{
+seatToken: res.seatToken,
+playerId: nextProfile.playerId,
+mode: urlParams.mode,
+savedAt: Date.now()
+},
+urlParams.sim
+);
 setSeatToken(res.seatToken);
 setLockReason('none');
 }
@@ -135,6 +218,7 @@ if (!seatToken) return;
 const res = await sendPlayerAction({ seatToken, action });
 if (!res.ok) {
 setSeatToken(null);
+clearSavedSeat(urlParams.sim);
 setLockReason('expired');
 return;
 }
@@ -158,6 +242,15 @@ const cardTitle = state.currentCard
 
 const accent = myPlayer?.color ||
 (urlParams.mode === 'duel' ? '#38BDF8' : '#A855F7');
+
+// BRIEF SEAT REATTACH CHECK ON RELOAD
+if (preJoinCheck === 'checking') {
+return (
+<div className="flex min-h-screen items-center justify-center bg-[#120A07] text-[#E3A074]">
+<PurpleFoxMark size={76} />
+</div>
+);
+}
 
 // LOCKED / EXPIRED / BUSY SCREEN
 if (preJoinCheck === 'expired' || preJoinCheck === 'busy') {
@@ -340,6 +433,44 @@ className="text-xl font-black text-[#F3E8DC]"
 (state.phase === 'PLACING' || state.phase === 'REVEALING') && (
 <>
 <div className="rounded-2xl border-2 border-[#C87544]/70 bg-[#21130D] p-4">
+{/* 25-second brass decision timer strip on phone */}
+{state.phase === 'PLACING' && (
+<div
+data-testid="phone-turn-timer"
+className="mb-3 flex items-center gap-3"
+>
+<div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#120A07]">
+<div
+className={`h-full transition-all duration-700 ease-linear ${
+state.turnSecondsLeft <= 5
+? 'bg-[#FB7185]'
+: 'bg-[#2DD4BF]'
+}`}
+style={{
+width: `${Math.max(
+0,
+Math.min(
+100,
+(state.turnSecondsLeft /
+Math.max(1, state.settings.turnTimerSec)) *
+100
+)
+)}%`
+}}
+/>
+</div>
+<span
+className={`font-mono text-base font-black tabular-nums ${
+state.turnSecondsLeft <= 5
+? 'text-[#FDA4AF] animate-timer-urgent'
+: 'text-[#E3A074]'
+}`}
+>
+{String(state.turnSecondsLeft).padStart(2, '0')}
+{t.afkSecondsUnit}
+</span>
+</div>
+)}
 <h2 className="font-display text-xl font-black leading-snug text-[#F3E8DC]">
 {cardTitle}
 </h2>
@@ -470,6 +601,11 @@ state.soloReveal.isCorrect
 <div className="font-mono text-5xl font-black text-[#F3E8DC] tabular-nums">
 {state.soloReveal.event.year}
 </div>
+{state.soloReveal.timedOut ? (
+<div className="mt-4 flex justify-center">
+<NoAnswerStamp lang={lang} size="md" />
+</div>
+) : (
 <div
 className={`mt-2 font-display text-2xl font-black ${
 state.soloReveal.isCorrect
@@ -484,6 +620,7 @@ state.soloReveal.precisionBonus
 }`
 : t.missBadge}
 </div>
+)}
 {state.soloReveal.autoBanked && (
 <div className="mt-2 font-bold text-[#C084FC]">
 {t.autoBanked}
@@ -546,6 +683,11 @@ mine?.isCorrect
 <div className="font-mono text-5xl font-black text-[#F3E8DC] tabular-nums">
 {state.duelReveal.event.year}
 </div>
+{mine?.timedOut ? (
+<div className="mt-4 flex justify-center">
+<NoAnswerStamp lang={lang} size="md" />
+</div>
+) : (
 <div
 className={`mt-2 font-display text-2xl font-black ${
 mine?.isCorrect
@@ -557,6 +699,7 @@ mine?.isCorrect
 ? `${t.correctBadge} +${mine.totalPoints}`
 : t.missBadge}
 </div>
+)}
 </div>
 );
 })()}

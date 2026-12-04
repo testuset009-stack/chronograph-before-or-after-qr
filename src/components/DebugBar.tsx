@@ -22,6 +22,12 @@ await fetch('/api/debug/trigger-afk', { method: 'POST' }).catch(
 );
 }
 
+async function triggerFastTimer(): Promise<void> {
+await fetch('/api/debug/fast-timer', { method: 'POST' }).catch(
+() => {}
+);
+}
+
 async function resetArcade(): Promise<void> {
 await fetch('/api/debug/reset', { method: 'POST' }).catch(() => {});
 }
@@ -104,6 +110,19 @@ className="min-h-[36px] rounded-xl border border-[#38BDF8]/70 bg-[#112330] px-2 
 Тел: Дуель
 </button>
 </div>
+
+<button
+type="button"
+data-testid="debug-fast-timer"
+disabled={
+state.status !== 'PLAYING' ||
+state.phase !== 'PLACING'
+}
+onClick={triggerFastTimer}
+className="min-h-[36px] rounded-xl border border-[#FB7185]/70 bg-[#34151B] px-3 text-left font-bold text-[#FDA4AF] disabled:opacity-40"
+>
+Таймер ходу → 3с
+</button>
 
 <button
 type="button"

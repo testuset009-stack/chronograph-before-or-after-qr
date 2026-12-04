@@ -410,3 +410,142 @@ false,
 );
 assert.equal(pick.card.title_uk, 'Fresh Card');
 });
+
+test('solo 25s timer hits zero -> timedOut no-answer loss burns bank', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_solo',
+playerId: 'p1',
+name: 'Олексій',
+seenIds: [],
+now: 1000
+});
+assert.equal(s.turnSecondsLeft, 25);
+s = {
+...s,
+roundBank: 230,
+streak: 2,
+timeline: [{ event: makeEvent('a1', 1980), isAnchor: true }],
+currentCard: makeEvent('t1', 2010),
+phase: 'PLACING'
+};
+
+// tick 24 times -> 1 second left with tick sound
+for (let i = 0; i < 24; i++) {
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 2000 + i * 1000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+}
+assert.equal(s.turnSecondsLeft, 1);
+assert.equal(s.soundCue, 'tick');
+assert.equal(s.phase, 'PLACING');
+
+// 25th tick -> timeout no-answer
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 26_000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+assert.equal(s.phase, 'RESULT_SOLO_LOSS');
+assert.equal(s.turnSecondsLeft, 0);
+assert.equal(s.soundCue, 'timeup');
+assert.equal(s.soloReveal?.timedOut, true);
+assert.equal(s.soloReveal?.selectedSlot, null);
+assert.equal(s.soloReveal?.burnedPoints, 230);
+assert.equal(s.roundBank, 0);
+assert.equal(s.players[0].misses, 1);
+assert.equal(s.lastActivityAt, 1000);
+});
+
+test('duel 25s timer lets locked player score while absent player times out', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p1',
+name: 'Тарас',
+seenIds: [],
+now: 1000
+});
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p2',
+name: 'Остап',
+seenIds: [],
+now: 1500
+});
+s = {
+...s,
+timeline: [{ event: makeEvent('a1', 1980), isAnchor: true }],
+currentCard: makeEvent('d1', 2005),
+phase: 'PLACING',
+turnSecondsLeft: 1
+};
+
+// p1 answers right, p2 never answers (walked away)
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 2000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 2100
+});
+assert.equal(s.phase, 'PLACING');
+
+// timer expires -> enters REVEALING with timeup cue
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 3000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+assert.equal(s.phase, 'REVEALING');
+assert.equal(s.soundCue, 'timeup');
+
+// complete_reveal scores p1 and marks p2 timedOut
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 5000
+});
+assert.equal(s.phase, 'RESULT_DUEL');
+const o1 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p1');
+const o2 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p2');
+assert.equal(o1?.isCorrect, true);
+assert.equal(o1?.timedOut, false);
+assert.equal(o1?.totalPoints, 100);
+assert.equal(o2?.isCorrect, false);
+assert.equal(o2?.timedOut, true);
+assert.equal(o2?.totalPoints, 0);
+});
+
+test('atomicStore writes safely and recovers automatically from corrupt primary via .bak', async () => {
+const fs = await import('fs');
+const os = await import('os');
+const path = await import('path');
+const { readJsonSafe, writeJsonAtomic } = await import(
+'../utils/atomicStore'
+);
+
+const dir = fs.mkdtempSync(
+path.join(os.tmpdir(), 'chrono-atomic-test-')
+);
+const target = path.join(dir, 'state.json');
+
+assert.equal(writeJsonAtomic(target, { score: 500 }), true);
+assert.equal(writeJsonAtomic(target, { score: 900 }), true);
+assert.equal(fs.existsSync(`${target}.bak`), true);
+
+// simulate sudden android tv power cut corrupting primary file
+fs.writeFileSync(target, '{ "score": 90', 'utf8');
+const recovered = readJsonSafe<{ score: number }>(target);
+assert.equal(recovered?.score, 500);
+
+fs.rmSync(dir, { recursive: true, force: true });
+});
