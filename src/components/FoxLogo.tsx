@@ -1,7 +1,6 @@
 // animated running purple fox logo from site-fox repo
 // renders inline svg directly so safari mobile never lags
 import { useId } from 'react';
-import { ThemeId } from '../game/types';
 
 export function PurpleFoxMark({
 size = 68
@@ -234,30 +233,16 @@ strokeLinecap="round"
 );
 }
 
-// chronometer dial emblem for title lobby screen
-// adapts cleanly to neon, classic, and steampunk themes
+// steampunk brass and verdigris chronometer dial emblem
 export function ChronoDialEmblem({
-size = 196,
-theme = 'neon'
+size = 196
 }: {
 size?: number;
-theme?: ThemeId;
 }) {
 const ticks = Array.from({ length: 24 }, (_, i) => i);
-const primary =
-theme === 'steampunk'
-? '#C87544'
-: theme === 'classic'
-? '#38BDF8'
-: '#22D3EE';
-const secondary =
-theme === 'steampunk'
-? '#2DD4BF'
-: theme === 'classic'
-? '#A855F7'
-: '#EC4899';
-const handLight =
-theme === 'steampunk' ? '#F3E8DC' : '#F8FAFC';
+const primary = '#C87544';
+const secondary = '#2DD4BF';
+const handLight = '#F3E8DC';
 
 return (
 <svg
@@ -283,7 +268,7 @@ r="86"
 stroke={primary}
 strokeOpacity="0.78"
 strokeWidth="2.2"
-strokeDasharray={theme === 'steampunk' ? '10 6' : '6 4'}
+strokeDasharray="10 6"
 />
 <circle
 cx="110"

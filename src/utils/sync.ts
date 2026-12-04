@@ -1,144 +1,225 @@
-// real-time state sync hook for tv and phone host
-// uses websocket with http api fallback and reconnect
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createInitialState } from '../game/engine';
-import { GameAction, GameState } from '../game/types';
+// live websocket sync and localstorage player profile helpers
+// keeps tv cabinet and smartphones in lockstep with zero lag
+import { useEffect, useState } from 'react';
+import { createInitialArcadeState } from '../game/engine';
+import { ArcadeMode, ArcadeState } from '../game/types';
 
-export interface SyncHandle {
-state: GameState;
-connected: boolean;
-sendAction: (action: GameAction) => void;
-hostIpInfo: { ip: string; port: number } | null;
+export interface LocalPlayerProfile {
+playerId: string;
+name: string;
+seenIds: string[];
 }
 
-export function useGameSync(): SyncHandle {
-const [state, setState] = useState<GameState>(
-createInitialState
+const PROFILE_KEY = 'chrono_qr_player_v1';
+
+// generate lightweight browser player id once per device
+// persists in localstorage alongside name and seen cards
+function makePlayerId(): string {
+if (
+typeof crypto !== 'undefined' &&
+typeof crypto.randomUUID === 'function'
+) {
+return crypto.randomUUID();
+}
+return `pl-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+}
+
+// load remembered name and seen card ids from localstorage
+// falls back cleanly if tv ip changed or storage is blocked
+export function loadLocalProfile(): LocalPlayerProfile {
+try {
+const raw = window.localStorage.getItem(PROFILE_KEY);
+if (raw) {
+const parsed = JSON.parse(raw) as Partial<LocalPlayerProfile>;
+return {
+playerId:
+typeof parsed.playerId === 'string' && parsed.playerId
+? parsed.playerId
+: makePlayerId(),
+name: typeof parsed.name === 'string' ? parsed.name : '',
+seenIds: Array.isArray(parsed.seenIds)
+? parsed.seenIds.filter((x): x is string => typeof x === 'string')
+: []
+};
+}
+} catch {
+// ignore private-mode storage blocks
+}
+return {
+playerId: makePlayerId(),
+name: '',
+seenIds: []
+};
+}
+
+// save updated player profile and merged seen card ids locally
+// caps seen list at 160 recent cards to stay tiny
+export function saveLocalProfile(
+profile: LocalPlayerProfile
+): void {
+try {
+const uniqueSeen = Array.from(
+new Set(profile.seenIds)
+).slice(-160);
+window.localStorage.setItem(
+PROFILE_KEY,
+JSON.stringify({
+playerId: profile.playerId,
+name: profile.name,
+seenIds: uniqueSeen
+})
+);
+} catch {
+// ignore storage quota failures
+}
+}
+
+// subscribe to authoritative arcade cabinet state over ws
+// falls back to fast http polling if socket drops
+export function useArcadeState(): {
+state: ArcadeState;
+connected: boolean;
+lanOrigin: string;
+} {
+const [state, setState] = useState<ArcadeState>(() =>
+createInitialArcadeState()
 );
 const [connected, setConnected] = useState(false);
-const [hostIpInfo, setHostIpInfo] = useState<{
-ip: string;
-port: number;
-} | null>(null);
-const wsRef = useRef<WebSocket | null>(null);
-const versionRef = useRef(0);
+const [lanOrigin, setLanOrigin] = useState('');
 
-// apply newer state only to avoid stale overwrites
-// keeps tv and phone strictly monotonic
-const acceptState = useCallback((incoming: GameState) => {
-if (!incoming || typeof incoming.version !== 'number') {
-return;
-}
-if (incoming.version >= versionRef.current) {
-versionRef.current = incoming.version;
-setState(incoming);
-}
-}, []);
-
-// load initial state and lan ip on mount
-// guarantees fast paint before socket opens
 useEffect(() => {
 let active = true;
+let ws: WebSocket | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-fetch('/api/state')
+// fetch detected lan ip so tv qr codes work on local wifi
+fetch('/api/network')
 .then((r) => (r.ok ? r.json() : null))
 .then((data) => {
-if (active && data) acceptState(data as GameState);
-})
-.catch(() => {});
-
-fetch('/api/ip')
-.then((r) => (r.ok ? r.json() : null))
-.then((data) => {
-if (active && data && data.ip) {
-setHostIpInfo(data as { ip: string; port: number });
+if (!active || !data) return;
+if (typeof data.lanOrigin === 'string') {
+setLanOrigin(data.lanOrigin);
 }
 })
 .catch(() => {});
 
-return () => {
-active = false;
-};
-}, [acceptState]);
+async function fetchSnapshot(): Promise<void> {
+try {
+const res = await fetch('/api/arcade/state');
+if (!res.ok) return;
+const data = (await res.json()) as ArcadeState;
+if (active && data && typeof data.version === 'number') {
+setState(data);
+}
+} catch {
+// wait for next poll
+}
+}
 
-// open resilient websocket with auto-reconnect
-// falls back to periodic polling if socket closes
-useEffect(() => {
-let closed = false;
-let retryTimer: ReturnType<typeof setTimeout> | null =
-null;
-
-function connect(): void {
-if (closed) return;
+function connectWs(): void {
+if (!active) return;
 const proto =
 window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const url = `${proto}//${window.location.host}/ws`;
-const ws = new WebSocket(url);
-wsRef.current = ws;
+try {
+ws = new WebSocket(url);
+} catch {
+return;
+}
 
 ws.onopen = () => {
-if (!closed) setConnected(true);
+if (active) setConnected(true);
 };
 
 ws.onmessage = (ev) => {
 try {
 const msg = JSON.parse(String(ev.data));
-if (msg && msg.type === 'state' && msg.state) {
-acceptState(msg.state as GameState);
+if (msg && msg.type === 'state' && msg.state && active) {
+setState(msg.state as ArcadeState);
 }
 } catch {
-// ignore bad payloads
+// ignore malformed frame
 }
 };
 
 ws.onclose = () => {
-if (closed) return;
+if (!active) return;
 setConnected(false);
-wsRef.current = null;
-retryTimer = setTimeout(connect, 1200);
-};
-
-ws.onerror = () => {
-ws.close();
+retryTimer = setTimeout(connectWs, 1500);
 };
 }
 
-connect();
+fetchSnapshot();
+connectWs();
+
+const poll = setInterval(() => {
+if (!ws || ws.readyState !== WebSocket.OPEN) {
+fetchSnapshot();
+}
+}, 2000);
 
 return () => {
-closed = true;
+active = false;
+clearInterval(poll);
 if (retryTimer) clearTimeout(retryTimer);
-if (wsRef.current) {
-wsRef.current.close();
-wsRef.current = null;
-}
+if (ws) ws.close();
 };
-}, [acceptState]);
+}, []);
 
-// send action over websocket or fallback post
-// keeps host buttons snappy even on brief drops
-const sendAction = useCallback(
-(action: GameAction) => {
-const ws = wsRef.current;
-if (ws && ws.readyState === WebSocket.OPEN) {
-ws.send(JSON.stringify({ type: 'action', action }));
-return;
+return { state, connected, lanOrigin };
 }
-fetch('/api/action', {
+
+export interface JoinResult {
+ok: boolean;
+error?: 'invalid_token' | 'busy' | 'bad_request';
+seatToken?: string;
+playerId?: string;
+seenIds?: string[];
+state?: ArcadeState;
+}
+
+// join active arcade session using scanned qr token
+// merges seen cards with tv server profile memory
+export async function joinArcadeSession(payload: {
+mode: ArcadeMode;
+token: string;
+playerId: string;
+name: string;
+seenIds: string[];
+}): Promise<JoinResult> {
+try {
+const res = await fetch('/api/arcade/join', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify(action)
-})
-.then((r) => (r.ok ? r.json() : null))
-.then((resp) => {
-if (resp && resp.state) {
-acceptState(resp.state as GameState);
+body: JSON.stringify(payload)
+});
+return (await res.json()) as JoinResult;
+} catch {
+return { ok: false, error: 'bad_request' };
 }
-})
-.catch(() => {});
-},
-[acceptState]
-);
+}
 
-return { state, connected, sendAction, hostIpInfo };
+export interface PlayerActionResult {
+ok: boolean;
+error?: 'expired' | 'invalid_seat' | 'bad_request';
+seenIds?: string[];
+state?: ArcadeState;
+}
+
+// dispatch authenticated player move with seat token
+// returns expired flag if session timed out or rotated
+export async function sendPlayerAction(payload: {
+seatToken: string;
+action: Record<string, unknown>;
+}): Promise<PlayerActionResult> {
+try {
+const res = await fetch('/api/arcade/player-action', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+});
+return (await res.json()) as PlayerActionResult;
+} catch {
+return { ok: false, error: 'bad_request' };
+}
 }

@@ -236,18 +236,41 @@ osc.stop(t + 0.35);
 });
 }
 
+// gentle two-tone attention chime for afk warning
+// alerts player without harsh alarm buzz
+public playAfk(): void {
+const ctx = this.getCtx();
+if (!ctx) return;
+const now = ctx.currentTime;
+[660, 523.25].forEach((freq, i) => {
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = 'triangle';
+const t = now + i * 0.14;
+osc.frequency.setValueAtTime(freq, t);
+gain.gain.setValueAtTime(0.14, t);
+gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start(t);
+osc.stop(t + 0.24);
+});
+}
+
 // map server sound cue to synth method
-// skips none and odometer (handled by drum ticks)
+// skips none since odometer plays ratchet ticks directly
 public playCue(cue: SoundCue): void {
 if (cue === 'start') this.playStart();
 else if (cue === 'slot') this.playSlot();
+else if (cue === 'reveal') this.playRatchet(1.1);
 else if (cue === 'win') this.playWin();
 else if (cue === 'jackpot') this.playJackpot();
 else if (cue === 'loss') this.playLoss();
 else if (cue === 'bank') this.playBank();
 else if (cue === 'tick') this.playTick();
-else if (cue === 'timeup') this.playTimeUp();
+else if (cue === 'afk') this.playAfk();
 }
 }
 
 export const chronoSound = new ChronoSound();
+

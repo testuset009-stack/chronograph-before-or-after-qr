@@ -1,344 +1,412 @@
-// deterministic unit tests for chronograph rules
-// covers slot bounds bank ladder teams themes and parser
+// fast node:test suite for chronograph qr arcade engine
+// verifies bank math, precision bonus, duel overtime, and afk
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-applyGameAction,
-BANK_LADDER,
-createInitialState,
-evaluateSlotGuess,
-getSlotBounds,
-parseBulkEvents,
-TEAM_COLORS
+applyArcadeAction,
+calcPrecisionBonus,
+createInitialArcadeState,
+drawNextCard,
+findTrueSlot,
+MAX_LEADERBOARD,
+SOLO_LADDER_TOTALS,
+SOLO_MAX_CARDS
 } from './engine';
-import { BUILTIN_EVENTS } from './packs';
-import { ChronoEvent, TimelineCard } from './types';
+import { ChronoEvent } from './types';
 
-function makeEvent(
-id: string,
-year: number,
-isCustom = false
-): ChronoEvent {
+function makeEvent(id: string, year: number): ChronoEvent {
 return {
 id,
-title_uk: `Event ${year}`,
+title_uk: `Подія ${year}`,
 title_en: `Event ${year}`,
 year,
-fact_uk: `Fact ${year}`,
+fact_uk: `Факт ${year}`,
 fact_en: `Fact ${year}`,
-category: isCustom ? 'custom' : 'pop_nostalgia',
-isCustom
+category: 'custom',
+isCustom: true
 };
 }
 
-test('built-in packs contain at least 40 verified events', () => {
-assert.ok(BUILTIN_EVENTS.length >= 40);
-const popCount = BUILTIN_EVENTS.filter(
-(e) => e.category === 'pop_nostalgia'
-).length;
-const hisCount = BUILTIN_EVENTS.filter(
-(e) => e.category === 'history_science'
-).length;
-assert.ok(popCount >= 20);
-assert.ok(hisCount >= 18);
+test('precision bonus applies only to gaps <= 15 years and stays < 100', () => {
+assert.equal(calcPrecisionBonus(null, 2000).bonus, 0);
+assert.equal(calcPrecisionBonus(2000, null).bonus, 0);
+assert.equal(calcPrecisionBonus(1980, 1996).bonus, 0);
+assert.equal(calcPrecisionBonus(2000, 2015).bonus, 12);
+assert.equal(calcPrecisionBonus(2000, 2010).bonus, 33);
+assert.equal(calcPrecisionBonus(2000, 2005).bonus, 54);
+assert.equal(calcPrecisionBonus(2000, 2001).bonus, 71);
+assert.equal(calcPrecisionBonus(2000, 2000).bonus, 75);
 });
 
-test('default teams are purple and blue with no yellow', () => {
-const st = createInitialState();
-assert.equal(st.teams.length, 2);
-assert.equal(st.teams[0].color, '#A855F7');
-assert.equal(st.teams[1].color, '#38BDF8');
-assert.ok(!TEAM_COLORS.includes('#E6B85C'));
-});
+test('solo smooth 5-step bank grows 100->230->400->620->900 and auto-banks', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(
+s,
+{
+type: 'join_solo',
+playerId: 'p1',
+name: 'Олексій',
+seenIds: [],
+now: 1000
+},
+() => 0.1
+);
+assert.equal(s.status, 'PLAYING');
+assert.equal(s.targetCards, SOLO_MAX_CARDS);
 
-test('slot bounds and exact-year equality count as correct', () => {
-const timeline: TimelineCard[] = [
-{ event: makeEvent('a', 2000), isAnchor: true },
-{ event: makeEvent('b', 2007), isAnchor: false }
-];
-
-// slot 0: before 2000
-const s0 = getSlotBounds(timeline, 0);
-assert.equal(s0.minYear, null);
-assert.equal(s0.maxYear, 2000);
-
-// slot 1: between 2000 and 2007
-const exactLeft = evaluateSlotGuess(timeline, 1, 2000);
-const exactRight = evaluateSlotGuess(timeline, 1, 2007);
-assert.equal(exactLeft.isCorrect, true);
-assert.equal(exactRight.isCorrect, true);
-
-// 2008 is outside slot 1
-const miss = evaluateSlotGuess(timeline, 1, 2008);
-assert.equal(miss.isCorrect, false);
-assert.equal(miss.trueSlot, 2);
-});
-
-test('bank ladder scales to 2000 and auto-banks on 5th win', () => {
-assert.deepEqual(BANK_LADDER, [0, 100, 250, 500, 1000, 2000]);
-
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-
-const years = [1995, 2002, 2008, 2014, 2020];
-st = {
-...st,
-timeline: [{ event: makeEvent('anc', 1990), isAnchor: true }]
+// set wide timeline gaps so precision bonus is 0 for ladder check
+s = {
+...s,
+timeline: [{ event: makeEvent('a0', 1900), isAnchor: true }]
 };
 
+const years = [1930, 1960, 1990, 2020, 2050];
 for (let i = 0; i < 5; i++) {
-st = {
-...st,
-phase: 'PLACING',
-currentCard: makeEvent(`c${i}`, years[i])
-};
-// place after last card on axis
-st = applyGameAction(st, {
+const ev = makeEvent(`c${i}`, years[i]);
+s = { ...s, phase: 'PLACING', currentCard: ev };
+const trueSlot = findTrueSlot(s.timeline, ev.year);
+s = applyArcadeAction(s, {
 type: 'select_slot',
-slot: st.timeline.length
+playerId: 'p1',
+slot: trueSlot,
+now: 2000 + i * 1000
 });
-st = applyGameAction(st, { type: 'reveal_year' });
-assert.equal(st.phase, 'REVEALING');
-st = applyGameAction(st, { type: 'complete_reveal' });
-assert.equal(st.phase, 'RESULT_WIN');
-
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 2100 + i * 1000
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 2200 + i * 1000
+});
 if (i < 4) {
-assert.equal(st.roundBank, BANK_LADDER[i + 1]);
-st = applyGameAction(st, { type: 'risk_next' }, () => 0);
+assert.equal(s.roundBank, SOLO_LADDER_TOTALS[i]);
+assert.equal(s.players[0].score, 0);
+s = applyArcadeAction(s, {
+type: 'solo_continue',
+playerId: 'p1',
+seenIds: [],
+now: 2300 + i * 1000
+});
 } else {
-// 5th card auto-banks 2000 into total safe score
-assert.equal(st.revealResult?.autoBanked, true);
-assert.equal(st.roundBank, 0);
-assert.equal(st.teams[0].score, 2000);
-assert.equal(st.teams[0].bestStreak, 5);
+assert.equal(s.soloReveal?.autoBanked, true);
+assert.equal(s.roundBank, 0);
+assert.equal(s.players[0].score, 900);
 }
 }
 });
 
-test('wrong guess burns round bank and inserts card at true slot', () => {
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-st = {
-...st,
+test('solo narrow corridor adds precision bonus to bank and burns on miss', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_solo',
+playerId: 'p1',
+name: 'Марія',
+seenIds: [],
+now: 1000
+});
+// corridor 2000..2005 -> gap 5 -> bonus +54
+s = {
+...s,
 timeline: [
-{ event: makeEvent('a', 1990), isAnchor: true },
-{ event: makeEvent('b', 2010), isAnchor: false }
+{ event: makeEvent('a1', 2000), isAnchor: true },
+{ event: makeEvent('a2', 2005) }
 ],
-currentCard: makeEvent('c', 2022),
-streak: 2,
-roundBank: 250
-};
-
-// wrong slot 0 (before 1990) for a 2022 event
-st = applyGameAction(st, { type: 'select_slot', slot: 0 });
-st = applyGameAction(st, { type: 'reveal_year' });
-st = applyGameAction(st, { type: 'complete_reveal' });
-
-assert.equal(st.phase, 'RESULT_LOSS');
-assert.equal(st.roundBank, 0);
-assert.equal(st.streak, 0);
-assert.equal(st.revealResult?.burnedPoints, 250);
-// card placed at true chronological slot (index 2)
-assert.equal(st.timeline.length, 3);
-assert.equal(st.timeline[2].event.year, 2022);
-});
-
-test('banking points transfers safe score and advances turn', () => {
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-st = {
-...st,
-phase: 'RESULT_WIN',
-roundBank: 500,
-streak: 3
-};
-
-st = applyGameAction(st, { type: 'bank_points' }, () => 0);
-assert.equal(st.teams[0].score, 500);
-assert.equal(st.activeTeamIdx, 1);
-assert.equal(st.roundBank, 0);
-assert.equal(st.timeline.length, 1);
-});
-
-test('bulk parser handles pipe csv and tsv formats', () => {
-const raw = [
-'Рік | Подія | Коментар',
-'2018 | Відкриття першого офісу | У Львові',
-'2019, Перший поцілунок Андрія та Олени, На набережній',
-'2021\tКорпоратив у Карпатах\tБуло сніжно'
-].join('\n');
-
-const cards = parseBulkEvents(raw);
-assert.equal(cards.length, 3);
-assert.equal(cards[0].year, 2018);
-assert.equal(cards[0].title_uk, 'Відкриття першого офісу');
-assert.equal(cards[1].year, 2019);
-assert.equal(cards[2].year, 2021);
-assert.equal(cards[2].fact_uk, 'Було сніжно');
-});
-
-test('prioritizeCustom mixes custom cards into mystery draws', () => {
-let st = createInitialState();
-st = applyGameAction(st, {
-type: 'add_custom_card',
-year: 2019,
-title: 'Весілля Олени та Андрія',
-fact: 'У серпні в Києві'
-});
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-// anchor stays world event and mystery card picks custom
-assert.equal(st.timeline[0].event.isCustom, false);
-assert.equal(st.currentCard?.isCustom, true);
-assert.equal(st.currentCard?.year, 2019);
-});
-
-test('timer reaching zero without slot burns bank and reveals true spot', () => {
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-st = {
-...st,
-timeline: [{ event: makeEvent('a', 2000), isAnchor: true }],
-currentCard: makeEvent('b', 1995),
-selectedSlot: null,
-streak: 2,
-roundBank: 250,
-timer: 1,
-timerRunning: true
-};
-
-st = applyGameAction(st, { type: 'tick_timer' });
-assert.equal(st.timer, 0);
-assert.equal(st.timerRunning, false);
-assert.equal(st.phase, 'RESULT_LOSS');
-assert.equal(st.roundBank, 0);
-assert.equal(st.revealResult?.timedOut, true);
-assert.equal(st.revealResult?.burnedPoints, 250);
-assert.equal(st.timeline.length, 2);
-assert.equal(st.timeline[0].event.year, 1995);
-});
-
-test('timer reaching zero with selected slot auto-reveals guess', () => {
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-st = {
-...st,
-timeline: [{ event: makeEvent('a', 2000), isAnchor: true }],
-currentCard: makeEvent('b', 2010),
-selectedSlot: 1,
-timer: 1,
-timerRunning: true
-};
-
-st = applyGameAction(st, { type: 'tick_timer' });
-assert.equal(st.timer, 0);
-assert.equal(st.phase, 'REVEALING');
-assert.equal(st.revealResult?.isCorrect, true);
-});
-
-test('confident player can reveal early while timer is still running', () => {
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-st = {
-...st,
-timeline: [{ event: makeEvent('a', 2000), isAnchor: true }],
-currentCard: makeEvent('b', 2010),
-timer: 22,
-timerRunning: true
-};
-
-st = applyGameAction(st, { type: 'select_slot', slot: 1 });
-st = applyGameAction(st, { type: 'reveal_year' });
-assert.equal(st.phase, 'REVEALING');
-assert.equal(st.timerRunning, false);
-assert.equal(st.timer, 22);
-});
-
-test('next turn uses previous question answer as new anchor reference point', () => {
-let st = createInitialState();
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-const prevAnswer = makeEvent('prev-ans', 1999);
-st = {
-...st,
-timeline: [{ event: makeEvent('orig-anc', 1990), isAnchor: true }],
-currentCard: prevAnswer,
+currentCard: makeEvent('m1', 2003),
 phase: 'PLACING'
 };
-
-// team 1 guesses right and banks points
-st = applyGameAction(st, { type: 'select_slot', slot: 1 });
-st = applyGameAction(st, { type: 'reveal_year' });
-st = applyGameAction(st, { type: 'complete_reveal' });
-assert.equal(st.lastResolvedCard?.id, 'prev-ans');
-
-st = applyGameAction(st, { type: 'bank_points' }, () => 0);
-// team 2 starts with 1999 as anchor
-assert.equal(st.activeTeamIdx, 1);
-assert.equal(st.timeline.length, 1);
-assert.equal(st.timeline[0].isAnchor, true);
-assert.equal(st.timeline[0].event.id, 'prev-ans');
-assert.equal(st.timeline[0].event.year, 1999);
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 2000
 });
-
-test('default theme is neon and switches across classic and steampunk', () => {
-let st = createInitialState();
-assert.equal(st.settings.theme, 'neon');
-
-st = applyGameAction(st, {
-type: 'update_settings',
-patch: { theme: 'steampunk' }
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 2100
 });
-assert.equal(st.settings.theme, 'steampunk');
-
-st = applyGameAction(st, {
-type: 'update_settings',
-patch: { theme: 'classic' }
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 2200
 });
-assert.equal(st.settings.theme, 'classic');
-});
+assert.equal(s.soloReveal?.precisionBonus, 54);
+assert.equal(s.roundBank, 154);
 
-test('solo 1-team mode tracks soloRecord and supports editing up to 6 teams', () => {
-let st = createInitialState();
-// remove down to 1 team, cannot remove last
-st = applyGameAction(st, {
-type: 'remove_team',
-teamId: st.teams[1].id
-});
-assert.equal(st.teams.length, 1);
-
-st = applyGameAction(st, {
-type: 'remove_team',
-teamId: st.teams[0].id
-});
-assert.equal(st.teams.length, 1);
-
-st = applyGameAction(st, { type: 'start_game' }, () => 0);
-st = {
-...st,
-phase: 'RESULT_WIN',
-roundBank: 500,
-streak: 3
+// risk next card and miss -> 154 burns
+s = {
+...s,
+phase: 'PLACING',
+currentCard: makeEvent('m2', 1950)
 };
-st = applyGameAction(st, { type: 'bank_points' }, () => 0);
-assert.equal(st.teams[0].score, 500);
-assert.equal(st.soloRecord, 500);
-assert.equal(st.newRecordBroken, true);
-assert.equal(st.round, 2);
-
-// soloRecord survives reset_game
-st = applyGameAction(st, { type: 'reset_game' });
-assert.equal(st.soloRecord, 500);
-assert.equal(st.newRecordBroken, false);
-
-// add & rename up to 6 teams
-st = applyGameAction(st, { type: 'set_team_count', count: 4 });
-assert.equal(st.teams.length, 4);
-st = applyGameAction(st, {
-type: 'rename_team',
-teamId: st.teams[2].id,
-name: 'Фіолетові Лиси'
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 2,
+now: 3000
 });
-assert.equal(st.teams[2].name, 'Фіолетові Лиси');
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 3100
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 3200
+});
+assert.equal(s.phase, 'RESULT_SOLO_LOSS');
+assert.equal(s.soloReveal?.burnedPoints, 154);
+assert.equal(s.roundBank, 0);
+});
 
-st = applyGameAction(st, { type: 'reset_solo_record' });
-assert.equal(st.soloRecord, 0);
+test('solo 15th card writes into top-15 leaderboard sorted cleanly', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_solo',
+playerId: 'p1',
+name: 'Чемпіон',
+seenIds: [],
+now: 1000
+});
+s = {
+...s,
+cardsPlayed: 14,
+players: [{ ...s.players[0], score: 2900, hits: 14 }],
+timeline: [{ event: makeEvent('a1', 1950), isAnchor: true }],
+currentCard: makeEvent('m15', 2010),
+phase: 'PLACING'
+};
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 5000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 5100
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 5200
+});
+s = applyArcadeAction(s, {
+type: 'solo_continue',
+playerId: 'p1',
+seenIds: [],
+now: 6000
+});
+assert.equal(s.status, 'RESULTS');
+assert.equal(s.soloPlacementRank, 1);
+assert.equal(s.isNewRecord, true);
+assert.equal(s.leaderboard[0].name, 'Чемпіон');
+assert.equal(s.leaderboard[0].score, 3000);
+assert.ok(s.leaderboard.length <= MAX_LEADERBOARD);
+});
+
+test('sync duel locks secretly, reveals together, escalates 10->15->sudden death', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p1',
+name: 'Анна',
+seenIds: [],
+now: 1000
+});
+assert.equal(s.status, 'WAITING_DUEL');
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p2',
+name: 'Іван',
+seenIds: [],
+now: 2000
+});
+assert.equal(s.status, 'PLAYING');
+assert.equal(s.mode, 'duel');
+assert.equal(s.targetCards, 10);
+
+// p1 locks -> still PLACING until p2 locks
+s = {
+...s,
+cardsPlayed: 9,
+players: [
+{ ...s.players[0], score: 500 },
+{ ...s.players[1], score: 500 }
+],
+timeline: [{ event: makeEvent('a1', 1980), isAnchor: true }],
+currentCard: makeEvent('d10', 2010)
+};
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 3000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 3100
+});
+assert.equal(s.phase, 'PLACING');
+
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p2',
+slot: 1,
+now: 3200
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p2',
+now: 3300
+});
+assert.equal(s.phase, 'REVEALING');
+
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 3500
+});
+assert.equal(s.phase, 'RESULT_DUEL');
+assert.equal(s.players[0].score, 600);
+assert.equal(s.players[1].score, 600);
+
+// tied after 10 -> +5 overtime
+s = applyArcadeAction(s, {
+type: 'duel_next_card',
+seenIds: [],
+now: 4000
+});
+assert.equal(s.status, 'PLAYING');
+assert.equal(s.overtimeStage, 'plus5');
+assert.equal(s.targetCards, 15);
+
+// tie again at card 15 -> sudden death by 1
+s = {
+...s,
+cardsPlayed: 15,
+phase: 'RESULT_DUEL',
+players: [
+{ ...s.players[0], score: 900 },
+{ ...s.players[1], score: 900 }
+]
+};
+s = applyArcadeAction(s, {
+type: 'duel_next_card',
+seenIds: [],
+now: 5000
+});
+assert.equal(s.overtimeStage, 'sudden_death');
+assert.equal(s.targetCards, 16);
+
+// p2 pulls ahead at card 16 -> duel ends with p2 winner
+s = {
+...s,
+cardsPlayed: 16,
+phase: 'RESULT_DUEL',
+players: [
+{ ...s.players[0], score: 900 },
+{ ...s.players[1], score: 1000 }
+]
+};
+s = applyArcadeAction(s, {
+type: 'duel_next_card',
+seenIds: [],
+now: 6000
+});
+assert.equal(s.status, 'RESULTS');
+assert.equal(s.winnerSlot, 1);
+});
+
+test('afk triggers at 180s, counts down 15s, dismisses on heartbeat, rotates on 0', () => {
+let s = createInitialArcadeState('old-s', 'old-d', 1000);
+s = applyArcadeAction(s, {
+type: 'join_solo',
+playerId: 'p1',
+name: 'Олег',
+seenIds: [],
+now: 1000
+});
+
+// 179s idle -> no warning yet
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 180_000,
+nextSoloToken: 'new-s',
+nextDuelToken: 'new-d'
+});
+assert.equal(s.afkWarning.active, false);
+
+// 180s idle -> triggers 15s banking-terminal warning
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 181_000,
+nextSoloToken: 'new-s',
+nextDuelToken: 'new-d'
+});
+assert.equal(s.afkWarning.active, true);
+assert.equal(s.afkWarning.secondsLeft, 15);
+
+// heartbeat dismisses warning
+s = applyArcadeAction(s, {
+type: 'heartbeat',
+playerId: 'p1',
+now: 185_000
+});
+assert.equal(s.afkWarning.active, false);
+
+// let it trigger again and count down to 0 -> returns to ATTRACT with new tokens
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 365_000,
+nextSoloToken: 'rot-s',
+nextDuelToken: 'rot-d'
+});
+assert.equal(s.afkWarning.active, true);
+for (let i = 0; i < 15; i++) {
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 366_000 + i * 1000,
+nextSoloToken: 'rot-s',
+nextDuelToken: 'rot-d'
+});
+}
+assert.equal(s.status, 'ATTRACT');
+assert.equal(s.soloToken, 'rot-s');
+assert.equal(s.duelToken, 'rot-d');
+});
+
+test('drawNextCard avoids player seenIds before repeating', () => {
+const base = createInitialArcadeState('s1', 'd1', 1000);
+const seenAllButOne = [
+...base.customCards.map((c) => c.id)
+];
+// add two custom cards and use custom pack
+let s = applyArcadeAction(base, {
+type: 'update_settings',
+patch: { pack: 'custom' }
+});
+s = applyArcadeAction(s, {
+type: 'add_custom_card',
+year: 1995,
+title: 'Seen Card',
+fact: 'Seen'
+});
+s = applyArcadeAction(s, {
+type: 'add_custom_card',
+year: 2005,
+title: 'Fresh Card',
+fact: 'Fresh'
+});
+const seenId = s.customCards.find(
+(c) => c.title_uk === 'Seen Card'
+)!.id;
+const pick = drawNextCard(
+s,
+[...seenAllButOne, seenId],
+false,
+() => 0
+);
+assert.equal(pick.card.title_uk, 'Fresh Card');
 });

@@ -1,39 +1,44 @@
-// core data models for chronograph tv game
-// shared by server reducer and react views
-
-export type Lang = 'uk' | 'en';
-
-export type ThemeId = 'neon' | 'classic' | 'steampunk';
+// core data models for chronograph qr arcade
+// shared across server, tv cabinet, phone, and admin
+export type Language = 'uk' | 'en';
 
 export type PackId =
+| 'all'
 | 'pop_nostalgia'
 | 'history_science'
-| 'all'
-| 'custom_only';
+| 'custom';
 
-export type GameStatus =
-| 'LOBBY'
+export type ArcadeStatus =
+| 'ATTRACT'
+| 'WAITING_DUEL'
 | 'PLAYING'
-| 'PAUSED'
-| 'GAME_OVER';
+| 'RESULTS';
 
-export type TurnPhase =
+export type ArcadeMode = 'solo' | 'duel';
+
+export type ArcadePhase =
 | 'PLACING'
 | 'REVEALING'
-| 'RESULT_WIN'
-| 'RESULT_LOSS';
+| 'RESULT_SOLO_WIN'
+| 'RESULT_SOLO_LOSS'
+| 'RESULT_DUEL';
+
+export type OvertimeStage =
+| 'none'
+| 'plus5'
+| 'sudden_death';
 
 export type SoundCue =
 | 'none'
 | 'start'
 | 'slot'
-| 'odometer'
+| 'reveal'
 | 'win'
-| 'jackpot'
 | 'loss'
 | 'bank'
+| 'jackpot'
 | 'tick'
-| 'timeup';
+| 'afk';
 
 export interface ChronoEvent {
 id: string;
@@ -42,111 +47,208 @@ title_en: string;
 year: number;
 fact_uk: string;
 fact_en: string;
-category: 'pop_nostalgia' | 'history_science' | 'custom';
-isCustom: boolean;
+category: Exclude<PackId, 'all'>;
+isCustom?: boolean;
 }
 
 export interface TimelineCard {
 event: ChronoEvent;
-isAnchor: boolean;
+isAnchor?: boolean;
 justPlaced?: boolean;
-placedCorrectly?: boolean;
-}
-
-export interface Team {
-id: string;
-name: string;
-color: string;
-score: number;
-bestStreak: number;
-}
-
-export interface BrandingConfig {
-brandName: string;
-tagline: string;
-showPurpleFox: boolean;
-}
-
-export interface GameSettings {
-lang: Lang;
-theme: ThemeId;
-pack: PackId;
-timerDuration: number;
-sharedTimeline: boolean;
-prioritizeCustom: boolean;
-targetRounds: number;
-soundMuted: boolean;
-}
-
-export interface RevealResult {
-card: ChronoEvent;
-chosenSlot: number;
-trueSlot: number;
-isCorrect: boolean;
-timedOut?: boolean;
-minYear: number | null;
-maxYear: number | null;
-odometerStartYear: number;
-autoBanked: boolean;
-awardedPoints: number;
-burnedPoints: number;
-}
-
-export interface GameState {
-version: number;
-status: GameStatus;
-phase: TurnPhase;
-round: number;
-turnCount: number;
-teams: Team[];
-activeTeamIdx: number;
-soloRecord: number;
-newRecordBroken: boolean;
-timeline: TimelineCard[];
-currentCard: ChronoEvent | null;
-lastResolvedCard: ChronoEvent | null;
-selectedSlot: number | null;
-streak: number;
-roundBank: number;
-timer: number;
-timerRunning: boolean;
-usedIds: string[];
-customCards: ChronoEvent[];
-revealResult: RevealResult | null;
-branding: BrandingConfig;
-settings: GameSettings;
-soundCue: SoundCue;
-soundSeq: number;
+wasCorrect?: boolean;
 }
 
 export interface SlotBounds {
 index: number;
 minYear: number | null;
 maxYear: number | null;
+gapYears: number | null;
+precisionBonus: number;
 }
 
-export type GameAction =
-| { type: 'start_game' }
-| { type: 'pause_game' }
-| { type: 'resume_game' }
-| { type: 'finish_game' }
-| { type: 'reset_game' }
-| { type: 'select_slot'; slot: number }
-| { type: 'reveal_year' }
-| { type: 'complete_reveal' }
-| { type: 'bank_points' }
-| { type: 'risk_next' }
-| { type: 'next_team' }
-| { type: 'toggle_timer' }
-| { type: 'tick_timer' }
-| { type: 'reset_timer' }
-| { type: 'adjust_score'; teamId: string; delta: number }
-| { type: 'set_active_team'; index: number }
-| { type: 'set_team_count'; count: number }
-| { type: 'reset_solo_record' }
-| { type: 'add_team'; name: string }
-| { type: 'remove_team'; teamId: string }
-| { type: 'rename_team'; teamId: string; name: string }
+export interface ArcadePlayer {
+slot: 0 | 1;
+playerId: string;
+name: string;
+color: string;
+score: number;
+hits: number;
+misses: number;
+streak: number;
+bestStreak: number;
+selectedSlot: number | null;
+lockedIn: boolean;
+readyNext: boolean;
+}
+
+export interface SoloReveal {
+event: ChronoEvent;
+selectedSlot: number;
+correctSlot: number;
+isCorrect: boolean;
+baseStepPoints: number;
+precisionBonus: number;
+gapYears: number | null;
+autoBanked: boolean;
+awardedPoints: number;
+burnedPoints: number;
+}
+
+export interface DuelPlayerOutcome {
+playerId: string;
+name: string;
+color: string;
+selectedSlot: number;
+isCorrect: boolean;
+basePoints: number;
+streakBonus: number;
+precisionBonus: number;
+totalPoints: number;
+}
+
+export interface DuelReveal {
+event: ChronoEvent;
+correctSlot: number;
+gapYears: number | null;
+outcomes: DuelPlayerOutcome[];
+}
+
+export interface LeaderboardEntry {
+id: string;
+name: string;
+score: number;
+hits: number;
+misses: number;
+bestStreak: number;
+durationSec: number;
+createdAt: string;
+isDemo?: boolean;
+}
+
+export interface AfkWarning {
+active: boolean;
+secondsLeft: number;
+totalSeconds: number;
+}
+
+export interface ArcadeSettings {
+lang: Language;
+pack: PackId;
+prioritizeCustom: boolean;
+soundMuted: boolean;
+afkTimeoutSec: number;
+afkCountdownSec: number;
+resultsReturnSec: number;
+publicBaseUrl: string;
+}
+
+export interface ArcadeState {
+version: number;
+status: ArcadeStatus;
+mode: ArcadeMode;
+phase: ArcadePhase;
+soloToken: string;
+duelToken: string;
+players: ArcadePlayer[];
+timeline: TimelineCard[];
+currentCard: ChronoEvent | null;
+lastResolvedCard: ChronoEvent | null;
+cardsPlayed: number;
+targetCards: number;
+overtimeStage: OvertimeStage;
+streak: number;
+roundBank: number;
+usedIds: string[];
+soloReveal: SoloReveal | null;
+duelReveal: DuelReveal | null;
+winnerSlot: 0 | 1 | null;
+soloPlacementRank: number | null;
+isNewRecord: boolean;
+startedAt: number;
+lastActivityAt: number;
+resultsSecondsLeft: number;
+afkWarning: AfkWarning;
+leaderboard: LeaderboardEntry[];
+recentNames: string[];
+customCards: ChronoEvent[];
+settings: ArcadeSettings;
+soundCue: SoundCue;
+soundSeq: number;
+}
+
+export type EngineAction =
+| {
+type: 'join_solo';
+playerId: string;
+name: string;
+seenIds: string[];
+now: number;
+}
+| {
+type: 'join_duel';
+playerId: string;
+name: string;
+seenIds: string[];
+now: number;
+}
+| {
+type: 'select_slot';
+playerId: string;
+slot: number;
+now: number;
+}
+| {
+type: 'confirm_slot';
+playerId: string;
+now: number;
+}
+| {
+type: 'complete_reveal';
+now: number;
+}
+| {
+type: 'solo_bank';
+playerId: string;
+now: number;
+}
+| {
+type: 'solo_continue';
+playerId: string;
+seenIds: string[];
+now: number;
+}
+| {
+type: 'duel_next_card';
+seenIds: string[];
+now: number;
+}
+| {
+type: 'duel_ready_next';
+playerId: string;
+seenIds: string[];
+now: number;
+}
+| {
+type: 'heartbeat';
+playerId: string;
+now: number;
+}
+| {
+type: 'tick_second';
+now: number;
+nextSoloToken: string;
+nextDuelToken: string;
+}
+| {
+type: 'return_to_attract';
+nextSoloToken: string;
+nextDuelToken: string;
+now: number;
+}
+| {
+type: 'update_settings';
+patch: Partial<ArcadeSettings>;
+}
 | {
 type: 'add_custom_card';
 year: number;
@@ -157,7 +259,17 @@ fact: string;
 type: 'import_custom_cards';
 rawText: string;
 }
-| { type: 'delete_custom_card'; id: string }
-| { type: 'update_settings'; patch: Partial<GameSettings> }
-| { type: 'update_branding'; patch: Partial<BrandingConfig> }
-| { type: 'skip_card' };
+| {
+type: 'delete_custom_card';
+id: string;
+}
+| {
+type: 'delete_leaderboard_entry';
+id: string;
+}
+| {
+type: 'clear_leaderboard';
+}
+| {
+type: 'seed_demo_leaderboard';
+};

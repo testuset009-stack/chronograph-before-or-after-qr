@@ -1,105 +1,274 @@
-// full-stack express and websocket server
-// syncs host smartphone and big tv on port 3000
-import express from 'express';
-import http from 'http';
+// authoritative steampunk qr arcade cabinet server
+// manages rotating qr tokens, seat auth, afk watchdog, and pin admin
+import crypto from 'crypto';
+import express, { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { WebSocketServer, WebSocket } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 import {
-applyGameAction,
-createInitialState,
-TEAM_COLORS
+applyArcadeAction,
+cleanPlayerName,
+createInitialArcadeState,
+sortAndCapLeaderboard
 } from './src/game/engine';
-import { GameAction, GameState, ThemeId } from './src/game/types';
+import { ArcadeMode, ArcadeState, EngineAction } from './src/game/types';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// disk path for saving live show state
-// keeps custom cards safe across restarts
 const DATA_DIR = path.join(__dirname, 'data');
-const STATE_FILE = path.join(DATA_DIR, 'state.json');
+const STATE_FILE = path.join(DATA_DIR, 'arcade-state.json');
+const PLAYERS_FILE = path.join(DATA_DIR, 'players.json');
+const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
 
 if (!fs.existsSync(DATA_DIR)) {
 try {
 fs.mkdirSync(DATA_DIR, { recursive: true });
 } catch {
-// skip if read-only container fs
+// skip if fs is read-only
 }
 }
 
-// load saved state or fall back to fresh show
-// guards against broken json files
-function loadState(): GameState {
-const fresh = createInitialState();
+// create unguessable short token for each qr attract cycle
+// prevents manual url typing or stale tab hijack
+function makeToken(bytes = 7): string {
+return crypto.randomBytes(bytes).toString('base64url');
+}
+
+// hash pin with scrypt and random 16-byte salt
+// keeps admin pin unreadable even if disk file is viewed
+function hashPin(pin: string, saltHex?: string): {
+salt: string;
+hash: string;
+} {
+const salt = saltHex || crypto.randomBytes(16).toString('hex');
+const derived = crypto.scryptSync(pin, salt, 32).toString('hex');
+return { salt, hash: derived };
+}
+
+function timingSafeStrEqual(a: string, b: string): boolean {
+const ba = Buffer.from(a, 'utf8');
+const bb = Buffer.from(b, 'utf8');
+if (ba.length !== bb.length) return false;
+return crypto.timingSafeEqual(ba, bb);
+}
+
+interface StoredAdminPin {
+salt: string;
+hash: string;
+}
+
+function getEnvPin(): string {
+return (process.env.ADMIN_PIN || '').trim();
+}
+
+function loadStoredAdminPin(): StoredAdminPin | null {
 try {
-if (fs.existsSync(STATE_FILE)) {
-const raw = fs.readFileSync(STATE_FILE, 'utf8');
-const parsed = JSON.parse(raw) as Partial<GameState>;
+if (fs.existsSync(ADMIN_FILE)) {
+const raw = JSON.parse(
+fs.readFileSync(ADMIN_FILE, 'utf8')
+) as Partial<StoredAdminPin>;
 if (
-parsed &&
-Array.isArray(parsed.teams) &&
-parsed.teams.length > 0
+typeof raw.salt === 'string' &&
+typeof raw.hash === 'string' &&
+raw.salt &&
+raw.hash
 ) {
-const rawTheme = parsed.settings?.theme;
-const validTheme: ThemeId =
-rawTheme === 'classic' ||
-rawTheme === 'neon' ||
-rawTheme === 'steampunk'
-? rawTheme
-: 'neon';
-
-// assign clean palette colors so legacy saves never collide
-// team 1 is always purple and team 2 is always blue
-const cleanTeams = parsed.teams.map((tm, idx) => ({
-id: tm.id,
-name: tm.name,
-color: TEAM_COLORS[idx % TEAM_COLORS.length],
-score: tm.score || 0,
-bestStreak: tm.bestStreak || 0
-}));
-
-const merged: GameState = {
-...fresh,
-...parsed,
-teams: cleanTeams,
-soloRecord:
-typeof parsed.soloRecord === 'number'
-? parsed.soloRecord
-: 0,
-newRecordBroken: Boolean(parsed.newRecordBroken),
-settings: {
-...fresh.settings,
-...(parsed.settings || {}),
-theme: validTheme
-}
-};
-// recover if server stopped mid odometer spin
-if (merged.phase === 'REVEALING') {
-return applyGameAction(merged, {
-type: 'complete_reveal'
-});
-}
-return merged;
+return { salt: raw.salt, hash: raw.hash };
 }
 }
 } catch {
-// fall back to fresh initial state
+// ignore corrupt admin file
+}
+return null;
+}
+
+function saveStoredAdminPin(record: StoredAdminPin): void {
+try {
+fs.writeFileSync(
+ADMIN_FILE,
+JSON.stringify(record, null, 2),
+'utf8'
+);
+} catch {
+// ignore disk write error
+}
+}
+
+function verifyAdminPin(candidate: string): boolean {
+const envPin = getEnvPin();
+if (envPin) {
+return timingSafeStrEqual(candidate, envPin);
+}
+const stored = loadStoredAdminPin();
+if (!stored) return false;
+const check = hashPin(candidate, stored.salt);
+return timingSafeStrEqual(check.hash, stored.hash);
+}
+
+function isValidPinFormat(pin: string): boolean {
+return /^\d{4,8}$/.test(pin);
+}
+
+// server-side player memory indexed by playerId and name
+// preserves seen card ids even when tv lan ip changes
+interface PlayersDb {
+byId: Record<string, { name: string; seenIds: string[]; updatedAt: number }>;
+byName: Record<string, string[]>;
+recentNames: string[];
+}
+
+function loadPlayersDb(): PlayersDb {
+try {
+if (fs.existsSync(PLAYERS_FILE)) {
+const raw = JSON.parse(
+fs.readFileSync(PLAYERS_FILE, 'utf8')
+) as Partial<PlayersDb>;
+return {
+byId: raw.byId && typeof raw.byId === 'object' ? raw.byId : {},
+byName:
+raw.byName && typeof raw.byName === 'object' ? raw.byName : {},
+recentNames: Array.isArray(raw.recentNames)
+? raw.recentNames.slice(0, 12)
+: []
+};
+}
+} catch {
+// fall back to clean players db
+}
+return { byId: {}, byName: {}, recentNames: [] };
+}
+
+const playersDb = loadPlayersDb();
+
+function savePlayersDb(): void {
+try {
+fs.writeFile(
+PLAYERS_FILE,
+JSON.stringify(playersDb, null, 2),
+() => {}
+);
+} catch {
+// ignore non-fatal disk error
+}
+}
+
+function normName(name: string): string {
+return name.trim().toLowerCase();
+}
+
+// merge phone seenIds with server seenIds by id and name
+// lets players avoid repeats even after lan dhcp ip change
+function mergePlayerProfile(
+playerId: string,
+name: string,
+clientSeen: string[]
+): string[] {
+const clean = cleanPlayerName(name);
+const key = normName(clean);
+const fromId = playersDb.byId[playerId]?.seenIds || [];
+const fromName = playersDb.byName[key] || [];
+const merged = Array.from(
+new Set([...fromId, ...fromName, ...clientSeen])
+).slice(-160);
+
+playersDb.byId[playerId] = {
+name: clean,
+seenIds: merged,
+updatedAt: Date.now()
+};
+playersDb.byName[key] = merged;
+
+const nextRecent = [
+clean,
+...playersDb.recentNames.filter(
+(n) => normName(n) !== key
+)
+].slice(0, 10);
+playersDb.recentNames = nextRecent;
+savePlayersDb();
+return merged;
+}
+
+function recordCardSeenForActive(cardId: string | undefined): void {
+if (!cardId || arcadeState.players.length === 0) return;
+for (const p of arcadeState.players) {
+const key = normName(p.name);
+const cur = playersDb.byId[p.playerId]?.seenIds || [];
+if (!cur.includes(cardId)) {
+const next = [...cur, cardId].slice(-160);
+playersDb.byId[p.playerId] = {
+name: p.name,
+seenIds: next,
+updatedAt: Date.now()
+};
+playersDb.byName[key] = next;
+}
+}
+savePlayersDb();
+}
+
+function getCombinedSeenIds(): string[] {
+const all: string[] = [];
+for (const p of arcadeState.players) {
+const ids = playersDb.byId[p.playerId]?.seenIds || [];
+all.push(...ids);
+}
+return Array.from(new Set(all));
+}
+
+// load persisted top-15 leaderboard, custom cards, and settings
+// always boots cleanly into ATTRACT with fresh rotated qr tokens
+function loadArcadeState(): ArcadeState {
+const fresh = createInitialArcadeState(
+makeToken(),
+makeToken(),
+Date.now()
+);
+fresh.recentNames = playersDb.recentNames;
+try {
+if (fs.existsSync(STATE_FILE)) {
+const raw = JSON.parse(
+fs.readFileSync(STATE_FILE, 'utf8')
+) as Partial<ArcadeState>;
+if (raw && typeof raw === 'object') {
+return {
+...fresh,
+leaderboard: Array.isArray(raw.leaderboard)
+? sortAndCapLeaderboard(raw.leaderboard)
+: fresh.leaderboard,
+customCards: Array.isArray(raw.customCards)
+? raw.customCards
+: [],
+settings: {
+...fresh.settings,
+...(raw.settings || {})
+},
+recentNames: playersDb.recentNames
+};
+}
+}
+} catch {
+// fall back to fresh cabinet state
 }
 return fresh;
 }
 
-// write current game state to json file
-// runs async so requests stay instant
-function saveState(state: GameState): void {
+function saveArcadeState(state: ArcadeState): void {
 try {
+const persist = {
+leaderboard: state.leaderboard,
+customCards: state.customCards,
+settings: state.settings
+};
 fs.writeFile(
 STATE_FILE,
-JSON.stringify(state, null, 2),
+JSON.stringify(persist, null, 2),
 () => {}
 );
 } catch {
@@ -107,8 +276,6 @@ JSON.stringify(state, null, 2),
 }
 }
 
-// find local lan ipv4 address for host qr url
-// skips link-local 169.254 interfaces
 function getLocalIp(): string {
 const nets = os.networkInterfaces();
 for (const name of Object.keys(nets)) {
@@ -126,12 +293,58 @@ return net.address;
 return '127.0.0.1';
 }
 
-let gameState: GameState = loadState();
-let revealTimer: ReturnType<typeof setTimeout> | null =
-null;
+let arcadeState: ArcadeState = loadArcadeState();
+
+// in-memory seat tokens bound to active session only
+// cleared immediately whenever cabinet returns to ATTRACT
+const activeSeats = new Map<string, string>();
+
+// in-memory admin bearer sessions with 2-hour expiration
+const adminSessions = new Map<string, number>();
+const ADMIN_TTL_MS = 2 * 60 * 60 * 1000;
+
+function createAdminSession(): string {
+const token = crypto.randomBytes(24).toString('base64url');
+adminSessions.set(token, Date.now() + ADMIN_TTL_MS);
+return token;
+}
+
+function requireAdminAuth(
+req: Request,
+res: Response,
+next: NextFunction
+): void {
+const auth = req.headers.authorization || '';
+if (!auth.startsWith('Bearer ')) {
+res.status(401).json({ ok: false, error: 'Unauthorized' });
+return;
+}
+const token = auth.slice(7).trim();
+const exp = adminSessions.get(token);
+if (!exp || exp < Date.now()) {
+adminSessions.delete(token);
+res.status(401).json({ ok: false, error: 'Session expired' });
+return;
+}
+next();
+}
+
+let revealTimer: ReturnType<typeof setTimeout> | null = null;
+let autoNextTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearTimers(): void {
+if (revealTimer) {
+clearTimeout(revealTimer);
+revealTimer = null;
+}
+if (autoNextTimer) {
+clearTimeout(autoNextTimer);
+autoNextTimer = null;
+}
+}
 
 const app = express();
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '1mb' }));
 
 const httpServer = http.createServer(app);
 const wss = new WebSocketServer({
@@ -139,12 +352,10 @@ server: httpServer,
 path: '/ws'
 });
 
-// push latest state to every connected socket
-// tv and phone update within milliseconds
 function broadcastState(): void {
 const payload = JSON.stringify({
 type: 'state',
-state: gameState
+state: arcadeState
 });
 wss.clients.forEach((client) => {
 if (client.readyState === WebSocket.OPEN) {
@@ -153,116 +364,476 @@ client.send(payload);
 });
 }
 
-// apply action on server and broadcast result
-// schedules reveal completion after odometer spin
-function dispatchServerAction(
-action: GameAction
-): GameState {
-const wasRevealing = gameState.phase === 'REVEALING';
-const next = applyGameAction(gameState, action);
-if (next === gameState) {
-return gameState;
+// apply engine action, sync persistence, and schedule timers
+// single authoritative dispatch pipeline for the cabinet
+function dispatchArcade(action: EngineAction): ArcadeState {
+const prevStatus = arcadeState.status;
+const prevPhase = arcadeState.phase;
+const prevCardId = arcadeState.currentCard?.id;
+
+const next = applyArcadeAction(arcadeState, action);
+if (next === arcadeState) {
+return arcadeState;
 }
-gameState = next;
-saveState(gameState);
+
+arcadeState = {
+...next,
+recentNames: playersDb.recentNames
+};
+
+// clear seat bindings whenever cabinet returns to attract
+if (arcadeState.status === 'ATTRACT') {
+activeSeats.clear();
+clearTimers();
+}
+
+// record newly revealed or drawn cards in players memory
+if (
+arcadeState.currentCard?.id &&
+arcadeState.currentCard.id !== prevCardId
+) {
+recordCardSeenForActive(arcadeState.currentCard.id);
+}
+if (arcadeState.timeline[0]?.event.id && prevStatus !== 'PLAYING') {
+recordCardSeenForActive(arcadeState.timeline[0].event.id);
+}
+
+// persist when records, cards, or settings change
+if (
+arcadeState.status === 'RESULTS' ||
+action.type === 'update_settings' ||
+action.type === 'add_custom_card' ||
+action.type === 'import_custom_cards' ||
+action.type === 'delete_custom_card' ||
+action.type === 'delete_leaderboard_entry' ||
+action.type === 'clear_leaderboard' ||
+action.type === 'seed_demo_leaderboard'
+) {
+saveArcadeState(arcadeState);
+}
+
 broadcastState();
 
+// schedule odometer spin finish (2.2s)
 if (
-!wasRevealing &&
-gameState.phase === 'REVEALING'
+prevPhase !== 'REVEALING' &&
+arcadeState.phase === 'REVEALING'
 ) {
-if (revealTimer) {
-clearTimeout(revealTimer);
-}
-// finish odometer roll after 2.35s on server
-// works for both early reveal and auto-reveal at 0s
+clearTimers();
 revealTimer = setTimeout(() => {
 revealTimer = null;
-if (gameState.phase === 'REVEALING') {
-dispatchServerAction({ type: 'complete_reveal' });
+if (arcadeState.phase === 'REVEALING') {
+dispatchArcade({
+type: 'complete_reveal',
+now: Date.now()
+});
 }
-}, 2350);
+}, 2200);
 }
 
+// auto-advance duel after 4.2s result reveal
 if (
-action.type === 'reset_game' ||
-action.type === 'start_game'
+prevPhase !== 'RESULT_DUEL' &&
+arcadeState.phase === 'RESULT_DUEL'
 ) {
-if (revealTimer) {
-clearTimeout(revealTimer);
-revealTimer = null;
+if (autoNextTimer) clearTimeout(autoNextTimer);
+autoNextTimer = setTimeout(() => {
+autoNextTimer = null;
+if (arcadeState.phase === 'RESULT_DUEL') {
+dispatchArcade({
+type: 'duel_next_card',
+seenIds: getCombinedSeenIds(),
+now: Date.now()
+});
 }
+}, 4200);
 }
 
-return gameState;
-}
-
-// run authoritative 1-second timer tick loop
-// only ticks while active team is placing card
-const tickInterval = setInterval(() => {
+// auto-finish solo final 15th card after 3.4s celebration
 if (
-gameState.status === 'PLAYING' &&
-gameState.phase === 'PLACING' &&
-gameState.timerRunning
+arcadeState.mode === 'solo' &&
+(arcadeState.phase === 'RESULT_SOLO_WIN' ||
+arcadeState.phase === 'RESULT_SOLO_LOSS') &&
+arcadeState.cardsPlayed >= arcadeState.targetCards
 ) {
-dispatchServerAction({ type: 'tick_timer' });
+if (autoNextTimer) clearTimeout(autoNextTimer);
+autoNextTimer = setTimeout(() => {
+autoNextTimer = null;
+const p0 = arcadeState.players[0];
+if (
+p0 &&
+arcadeState.status === 'PLAYING' &&
+arcadeState.cardsPlayed >= arcadeState.targetCards
+) {
+dispatchArcade({
+type: 'solo_continue',
+playerId: p0.playerId,
+seenIds: getCombinedSeenIds(),
+now: Date.now()
+});
+}
+}, 3400);
+}
+
+return arcadeState;
+}
+
+// 1-second authoritative loop for afk watchdog and results return
+const watchdogLoop = setInterval(() => {
+if (
+arcadeState.status === 'WAITING_DUEL' ||
+arcadeState.status === 'PLAYING' ||
+arcadeState.status === 'RESULTS'
+) {
+dispatchArcade({
+type: 'tick_second',
+now: Date.now(),
+nextSoloToken: makeToken(),
+nextDuelToken: makeToken()
+});
 }
 }, 1000);
 
-// websocket connection listener for tv and host
-// sends full state immediately upon joining
 wss.on('connection', (ws) => {
 ws.send(
 JSON.stringify({
 type: 'state',
-state: gameState
+state: arcadeState
 })
 );
-
-ws.on('message', (raw) => {
-try {
-const msg = JSON.parse(String(raw));
-if (msg && msg.type === 'action' && msg.action) {
-dispatchServerAction(msg.action as GameAction);
-}
-} catch {
-// skip malformed socket messages
-}
-});
 });
 
-// starterkit-compatible rest state endpoint
-// lets polling clients read authoritative state
-app.get('/api/state', (_req, res) => {
-res.json(gameState);
+// public cabinet state and lan discovery endpoints
+app.get('/api/arcade/state', (_req, res) => {
+res.json(arcadeState);
 });
 
-// return lan ip and port for host url banner
-// helps connect phone on local wifi
-app.get('/api/ip', (_req, res) => {
+app.get('/api/network', (_req, res) => {
+const ip = getLocalIp();
 res.json({
-ip: getLocalIp(),
-port: PORT
+ip,
+port: PORT,
+lanOrigin: `http://${ip}:${PORT}`
 });
 });
 
-// starterkit-compatible action endpoint
-// supports http fallback when socket drops
-app.post('/api/action', (req, res) => {
-const action = req.body as GameAction;
-if (!action || typeof action.type !== 'string') {
-res.status(400).json({ ok: false, error: 'Bad action' });
+// player joins solo or duel by presenting scanned qr token
+app.post('/api/arcade/join', (req, res) => {
+const body = req.body as {
+mode?: ArcadeMode;
+token?: string;
+playerId?: string;
+name?: string;
+seenIds?: string[];
+};
+const mode = body.mode;
+const token = typeof body.token === 'string' ? body.token.trim() : '';
+const playerId =
+typeof body.playerId === 'string' && body.playerId.trim()
+? body.playerId.trim().slice(0, 64)
+: '';
+const name = typeof body.name === 'string' ? body.name : '';
+const clientSeen = Array.isArray(body.seenIds)
+? body.seenIds.filter((x): x is string => typeof x === 'string')
+: [];
+
+if ((mode !== 'solo' && mode !== 'duel') || !playerId) {
+res.status(400).json({ ok: false, error: 'bad_request' });
 return;
 }
-const updated = dispatchServerAction(action);
+
+const expectedToken =
+mode === 'solo' ? arcadeState.soloToken : arcadeState.duelToken;
+
+// reject stale or manually guessed tokens immediately
+if (!token || !timingSafeStrEqual(token, expectedToken)) {
+res.status(403).json({ ok: false, error: 'invalid_token' });
+return;
+}
+
+// check cabinet availability for requested mode
+if (mode === 'solo' && arcadeState.status !== 'ATTRACT') {
+res.status(409).json({ ok: false, error: 'busy' });
+return;
+}
+if (mode === 'duel') {
+const canJoinDuel =
+arcadeState.status === 'ATTRACT' ||
+(arcadeState.status === 'WAITING_DUEL' &&
+arcadeState.mode === 'duel' &&
+arcadeState.players.length < 2);
+if (!canJoinDuel) {
+res.status(409).json({ ok: false, error: 'busy' });
+return;
+}
+}
+
+const mergedSeen = mergePlayerProfile(playerId, name, clientSeen);
+const seatToken = makeToken(18);
+activeSeats.set(seatToken, playerId);
+
+const updated = dispatchArcade(
+mode === 'solo'
+? {
+type: 'join_solo',
+playerId,
+name,
+seenIds: mergedSeen,
+now: Date.now()
+}
+: {
+type: 'join_duel',
+playerId,
+name,
+seenIds: Array.from(
+new Set([...getCombinedSeenIds(), ...mergedSeen])
+),
+now: Date.now()
+}
+);
+
+res.json({
+ok: true,
+seatToken,
+playerId,
+seenIds: playersDb.byId[playerId]?.seenIds || mergedSeen,
+state: updated
+});
+});
+
+// authenticated player gameplay actions (verified by seatToken)
+app.post('/api/arcade/player-action', (req, res) => {
+const body = req.body as {
+seatToken?: string;
+action?: { type?: string; slot?: number };
+};
+const seatToken =
+typeof body.seatToken === 'string' ? body.seatToken : '';
+const playerId = activeSeats.get(seatToken);
+
+if (!playerId) {
+res.status(403).json({ ok: false, error: 'expired' });
+return;
+}
+
+const isSeated = arcadeState.players.some(
+(p) => p.playerId === playerId
+);
+if (!isSeated) {
+activeSeats.delete(seatToken);
+res.status(403).json({ ok: false, error: 'expired' });
+return;
+}
+
+const act = body.action;
+if (!act || typeof act.type !== 'string') {
+res.status(400).json({ ok: false, error: 'bad_request' });
+return;
+}
+
+const now = Date.now();
+let updated = arcadeState;
+
+if (act.type === 'select_slot' && typeof act.slot === 'number') {
+updated = dispatchArcade({
+type: 'select_slot',
+playerId,
+slot: Math.round(act.slot),
+now
+});
+} else if (act.type === 'confirm_slot') {
+updated = dispatchArcade({
+type: 'confirm_slot',
+playerId,
+now
+});
+} else if (act.type === 'solo_bank') {
+updated = dispatchArcade({
+type: 'solo_bank',
+playerId,
+now
+});
+} else if (act.type === 'solo_continue') {
+updated = dispatchArcade({
+type: 'solo_continue',
+playerId,
+seenIds: getCombinedSeenIds(),
+now
+});
+} else if (act.type === 'duel_ready_next') {
+updated = dispatchArcade({
+type: 'duel_ready_next',
+playerId,
+seenIds: getCombinedSeenIds(),
+now
+});
+} else if (act.type === 'heartbeat') {
+updated = dispatchArcade({
+type: 'heartbeat',
+playerId,
+now
+});
+} else if (act.type === 'finish_now') {
+if (arcadeState.status === 'RESULTS') {
+updated = dispatchArcade({
+type: 'return_to_attract',
+nextSoloToken: makeToken(),
+nextDuelToken: makeToken(),
+now
+});
+}
+} else {
+res.status(400).json({ ok: false, error: 'bad_request' });
+return;
+}
+
+res.json({
+ok: true,
+seenIds: playersDb.byId[playerId]?.seenIds || [],
+state: updated
+});
+});
+
+// admin pin status (never exposes pin or hash)
+app.get('/api/admin/status', (_req, res) => {
+const usingEnvPin = Boolean(getEnvPin());
+const hasStored = Boolean(loadStoredAdminPin());
+res.json({
+needsSetup: !usingEnvPin && !hasStored,
+usingEnvPin
+});
+});
+
+// one-time admin pin bootstrap when no pin is configured yet
+app.post('/api/admin/bootstrap', (req, res) => {
+if (getEnvPin() || loadStoredAdminPin()) {
+res.status(409).json({ ok: false, error: 'Already configured' });
+return;
+}
+const pin =
+typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
+if (!isValidPinFormat(pin)) {
+res.status(400).json({
+ok: false,
+error: 'PIN must be 4-8 digits'
+});
+return;
+}
+saveStoredAdminPin(hashPin(pin));
+const token = createAdminSession();
+res.json({ ok: true, token });
+});
+
+// admin pin login returning in-memory bearer session token
+app.post('/api/admin/login', (req, res) => {
+const pin =
+typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
+if (!pin || !verifyAdminPin(pin)) {
+res.status(401).json({ ok: false, error: 'Invalid PIN' });
+return;
+}
+const token = createAdminSession();
+res.json({ ok: true, token });
+});
+
+app.post('/api/admin/logout', requireAdminAuth, (req, res) => {
+const token = (req.headers.authorization || '').slice(7).trim();
+adminSessions.delete(token);
+res.json({ ok: true });
+});
+
+app.post('/api/admin/change-pin', requireAdminAuth, (req, res) => {
+if (getEnvPin()) {
+res.status(400).json({
+ok: false,
+error: 'PIN is locked by ADMIN_PIN environment variable'
+});
+return;
+}
+const currentPin =
+typeof req.body?.currentPin === 'string'
+? req.body.currentPin.trim()
+: '';
+const newPin =
+typeof req.body?.newPin === 'string'
+? req.body.newPin.trim()
+: '';
+if (!verifyAdminPin(currentPin)) {
+res.status(401).json({
+ok: false,
+error: 'Current PIN is incorrect'
+});
+return;
+}
+if (!isValidPinFormat(newPin)) {
+res.status(400).json({
+ok: false,
+error: 'New PIN must be 4-8 digits'
+});
+return;
+}
+saveStoredAdminPin(hashPin(newPin));
+adminSessions.clear();
+const nextToken = createAdminSession();
+res.json({ ok: true, token: nextToken });
+});
+
+// protected admin mutations for settings, records, cards, reset
+app.post('/api/admin/action', requireAdminAuth, (req, res) => {
+const body = req.body as Record<string, unknown>;
+const type = typeof body?.type === 'string' ? body.type : '';
+const now = Date.now();
+
+let updated = arcadeState;
+if (type === 'return_to_attract') {
+updated = dispatchArcade({
+type: 'return_to_attract',
+nextSoloToken: makeToken(),
+nextDuelToken: makeToken(),
+now
+});
+} else if (type === 'update_settings' && body.patch) {
+updated = dispatchArcade({
+type: 'update_settings',
+patch: body.patch as Partial<ArcadeState['settings']>
+});
+} else if (type === 'add_custom_card') {
+updated = dispatchArcade({
+type: 'add_custom_card',
+year: Number(body.year),
+title: String(body.title || ''),
+fact: String(body.fact || '')
+});
+} else if (type === 'import_custom_cards') {
+updated = dispatchArcade({
+type: 'import_custom_cards',
+rawText: String(body.rawText || '')
+});
+} else if (type === 'delete_custom_card') {
+updated = dispatchArcade({
+type: 'delete_custom_card',
+id: String(body.id || '')
+});
+} else if (type === 'delete_leaderboard_entry') {
+updated = dispatchArcade({
+type: 'delete_leaderboard_entry',
+id: String(body.id || '')
+});
+} else if (type === 'clear_leaderboard') {
+updated = dispatchArcade({ type: 'clear_leaderboard' });
+} else if (type === 'seed_demo_leaderboard') {
+updated = dispatchArcade({ type: 'seed_demo_leaderboard' });
+} else {
+res.status(400).json({ ok: false, error: 'Unsupported action' });
+return;
+}
+
 res.json({ ok: true, state: updated });
 });
 
 async function startServer(): Promise<void> {
 if (!IS_PROD) {
-const { createServer: createViteServer } = await import(
-'vite'
-);
+const { createServer: createViteServer } = await import('vite');
 const vite = await createViteServer({
 server: { middlewareMode: true },
 appType: 'spa'
@@ -278,7 +849,7 @@ res.sendFile(path.join(distDir, 'index.html'));
 
 httpServer.listen(PORT, '0.0.0.0', () => {
 console.log(
-`Chronograph server ready on http://0.0.0.0:${PORT}`
+`Chronograph QR Arcade server ready on http://0.0.0.0:${PORT}`
 );
 });
 }
@@ -286,12 +857,10 @@ console.log(
 startServer();
 
 function stopServer(): void {
-clearInterval(tickInterval);
-if (revealTimer) clearTimeout(revealTimer);
+clearInterval(watchdogLoop);
+clearTimers();
 wss.close();
-httpServer.close(() => {
-process.exit(0);
-});
+httpServer.close(() => process.exit(0));
 }
 
 process.on('SIGINT', stopServer);
