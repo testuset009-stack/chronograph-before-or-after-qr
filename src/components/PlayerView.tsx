@@ -1,7 +1,7 @@
-// smartphone qr player controller for solo and sync 1v1 duel
-// remembers name and seen cards in localstorage and syncs with tv
+// ultra-minimalist smartphone remote for solo and sync 1v1 duel
+// keeps eyes on tv: only numbered slot pads and action buttons
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { getSlotBounds, SOLO_LADDER_TOTALS } from '../game/engine';
+import { getSlotBounds } from '../game/engine';
 import { getCopy } from '../game/i18n';
 import { ArcadeMode, ArcadeState } from '../game/types';
 import {
@@ -16,13 +16,18 @@ sendPlayerAction
 } from '../utils/sync';
 import { AfkOverlay } from './AfkOverlay';
 import { PurpleFoxMark } from './FoxLogo';
-import { NoAnswerStamp } from './NoAnswerStamp';
 
 interface PlayerViewProps {
 state: ArcadeState;
+loaded: boolean;
+onSyncState: (next: ArcadeState) => void;
 }
 
-export function PlayerView({ state }: PlayerViewProps) {
+export function PlayerView({
+state,
+loaded,
+onSyncState
+}: PlayerViewProps) {
 const lang = state.settings.lang;
 const t = getCopy(lang);
 
@@ -64,6 +69,7 @@ playerId: saved.playerId
 .then((res) => {
 if (!active) return;
 if (res.ok && res.seatToken) {
+if (res.state) onSyncState(res.state);
 setSeatToken(res.seatToken);
 setLockReason('none');
 if (res.seenIds && res.seenIds.length > 0) {
@@ -94,12 +100,12 @@ null
 
 // detect when session ended or rotated while player was away
 useEffect(() => {
-if (seatToken && !myPlayer && state.version > 1) {
+if (seatToken && !myPlayer && loaded && state.version > 1) {
 setSeatToken(null);
 clearSavedSeat(urlParams.sim);
 setLockReason('expired');
 }
-}, [seatToken, myPlayer, state.version, urlParams.sim]);
+}, [seatToken, myPlayer, loaded, state.version, urlParams.sim]);
 
 // save personal best score to localstorage once match ends
 useEffect(() => {
@@ -120,9 +126,9 @@ saveLocalProfile(next, urlParams.sim);
 }
 }, [state.status, state.startedAt, myPlayer, profile, urlParams.sim]);
 
-// validate qr token before joining
+// validate qr token only after first live state arrives
 const preJoinCheck = useMemo(() => {
-if (checkingSeat) return 'checking';
+if (checkingSeat || !loaded) return 'checking';
 if (seatToken) return 'seated';
 if (lockReason === 'expired') return 'expired';
 if (lockReason === 'busy') return 'busy';
@@ -156,6 +162,7 @@ if (!okDuel) return 'busy';
 return 'ready';
 }, [
 checkingSeat,
+loaded,
 seatToken,
 lockReason,
 urlParams.mode,
@@ -207,6 +214,7 @@ savedAt: Date.now()
 },
 urlParams.sim
 );
+if (res.state) onSyncState(res.state);
 setSeatToken(res.seatToken);
 setLockReason('none');
 }
@@ -222,6 +230,9 @@ clearSavedSeat(urlParams.sim);
 setLockReason('expired');
 return;
 }
+if (res.state) {
+onSyncState(res.state);
+}
 if (res.seenIds && res.seenIds.length > 0) {
 const next = { ...profile, seenIds: res.seenIds };
 setProfile(next);
@@ -233,12 +244,6 @@ const bounds = useMemo(
 () => getSlotBounds(state.timeline),
 [state.timeline]
 );
-
-const cardTitle = state.currentCard
-? lang === 'en'
-? state.currentCard.title_en
-: state.currentCard.title_uk
-: '';
 
 const accent = myPlayer?.color ||
 (urlParams.mode === 'duel' ? '#38BDF8' : '#A855F7');
@@ -359,284 +364,153 @@ borderColor: '#F3E8DC'
 );
 }
 
-// ACTIVE GAMEPLAY CONTROLLER ON SMARTPHONE
+// ULTRA-MINIMALIST REMOTE: ZERO TEXT CLUTTER, EYES ON TV
 return (
 <div
 data-testid="player-controller"
-className="flex min-h-screen flex-col bg-[#120A07] text-[#F3E8DC]"
+className="flex min-h-[100dvh] flex-col bg-[#120A07] text-[#F3E8DC]"
 >
-{/* compact top player bar (<= 15% mobile height) */}
+{/* whisper-thin player identity bar */}
 <header
-className="flex items-center justify-between border-b-2 bg-[#1D110C] px-4 py-3"
-style={{ borderColor: accent }}
+className="flex items-center justify-between border-b bg-[#180E0A] px-4 py-2.5"
+style={{ borderColor: `${accent}88` }}
 >
-<div className="min-w-0">
-<div
-className="font-mono text-xs font-bold truncate"
-style={{ color: accent }}
->
+<div className="flex min-w-0 items-center gap-2.5">
+<span
+aria-hidden="true"
+className="h-3 w-3 shrink-0 rounded-full"
+style={{ backgroundColor: accent }}
+/>
+<span className="truncate font-mono text-sm font-black tracking-wide text-[#F3E8DC]">
 {myPlayer.name}
+</span>
 </div>
-<div className="font-mono text-xs text-[#B6947E] tabular-nums">
-{t.cardProgress}{' '}
-{Math.min(
-state.cardsPlayed +
-(state.phase === 'PLACING' || state.phase === 'REVEALING'
-? 1
-: 0),
-state.targetCards
-)}{' '}
-/ {state.targetCards}
-</div>
-</div>
-
-<div className="flex items-center gap-4 font-mono tabular-nums">
-{state.mode === 'solo' && (
-<div className="text-right">
-<div className="text-[10px] font-bold text-[#5EEAD4]">
-{t.roundBank}
-</div>
-<div className="text-lg font-black text-[#5EEAD4]">
-+{state.roundBank}
-</div>
-</div>
-)}
-<div className="text-right">
-<div className="text-[10px] font-bold text-[#B6947E]">
-{t.safeScore}
-</div>
-<div
-data-testid="player-score"
-className="text-xl font-black text-[#F3E8DC]"
->
-{myPlayer.score}
-</div>
-</div>
-</div>
+<span className="font-mono text-[11px] font-bold tracking-wider text-[#9E7C67]">
+{t.appTitle}
+</span>
 </header>
 
-<main className="flex flex-1 flex-col justify-between gap-4 px-4 py-4">
+<main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-between gap-4 px-4 pt-5 pb-12">
 {/* WAITING FOR DUEL OPPONENT */}
 {state.status === 'WAITING_DUEL' && (
-<div className="my-auto rounded-3xl border-2 border-[#38BDF8]/65 bg-[#181210] p-6 text-center">
-<h2 className="font-display text-2xl font-black text-[#F3E8DC]">
+<div className="my-auto rounded-3xl border-2 border-[#38BDF8]/65 bg-[#161210] p-7 text-center">
+<div className="font-display text-2xl font-black text-[#F3E8DC]">
 {t.waitingOpponentTitle}
-</h2>
-<p className="mt-2 text-base text-[#D6B8A3]">
-{t.waitingOpponentSub}
-</p>
+</div>
+<div className="mt-2 font-mono text-xs font-bold text-[#7DD3FC]">
+{t.lookAtTv}
+</div>
 </div>
 )}
 
-{/* PLACING CARD PHASE */}
-{state.status === 'PLAYING' &&
-(state.phase === 'PLACING' || state.phase === 'REVEALING') && (
+{/* REVEALING ODOMETER ON TV */}
+{state.status === 'PLAYING' && state.phase === 'REVEALING' && (
+<div
+data-testid="phone-look-tv"
+className="my-auto rounded-3xl border-2 border-[#C87544]/75 bg-[#1D110C] p-8 text-center"
+>
+<div className="font-display text-2xl font-black text-[#E3A074]">
+{t.lookAtTv}
+</div>
+</div>
+)}
+
+{/* PLACING: NUMBERED SLOT PADS ONLY (QUESTION & DATES LIVE ON TV) */}
+{state.status === 'PLAYING' && state.phase === 'PLACING' && (
 <>
-<div className="rounded-2xl border-2 border-[#C87544]/70 bg-[#21130D] p-4">
-{/* 25-second brass decision timer strip on phone */}
-{state.phase === 'PLACING' && (
-<div
-data-testid="phone-turn-timer"
-className="mb-3 flex items-center gap-3"
->
-<div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#120A07]">
-<div
-className={`h-full transition-all duration-700 ease-linear ${
-state.turnSecondsLeft <= 5
-? 'bg-[#FB7185]'
-: 'bg-[#2DD4BF]'
-}`}
-style={{
-width: `${Math.max(
-0,
-Math.min(
-100,
-(state.turnSecondsLeft /
-Math.max(1, state.settings.turnTimerSec)) *
-100
-)
-)}%`
-}}
-/>
-</div>
-<span
-className={`font-mono text-base font-black tabular-nums ${
-state.turnSecondsLeft <= 5
-? 'text-[#FDA4AF] animate-timer-urgent'
-: 'text-[#E3A074]'
-}`}
->
-{String(state.turnSecondsLeft).padStart(2, '0')}
-{t.afkSecondsUnit}
-</span>
-</div>
-)}
-<h2 className="font-display text-xl font-black leading-snug text-[#F3E8DC]">
-{cardTitle}
-</h2>
-{state.mode === 'solo' && (
-<div className="mt-2 flex items-center gap-1.5 font-mono text-xs tabular-nums">
-{SOLO_LADDER_TOTALS.map((v, i) => (
-<span
-key={v}
-className={`rounded-md px-2 py-0.5 font-bold ${
-state.streak > i
-? 'bg-[#14342F] text-[#5EEAD4]'
-: state.streak === i
-? 'bg-[#361F13] text-[#E3A074]'
-: 'text-[#6D5040]'
-}`}
->
-{v}
-</span>
-))}
-</div>
-)}
-</div>
-
-{/* duel waiting after lock-in */}
 {state.mode === 'duel' && myPlayer.lockedIn ? (
 <div
 data-testid="duel-locked-banner"
-className="my-auto rounded-2xl border-2 border-[#2DD4BF]/75 bg-[#122D28] p-6 text-center"
+className="my-auto rounded-3xl border-2 border-[#2DD4BF]/75 bg-[#122D28] p-8 text-center"
 >
-<div className="font-display text-2xl font-black text-[#5EEAD4]">
+<div className="font-display text-3xl font-black text-[#5EEAD4]">
 {t.lockedIn} ✓
 </div>
-<p className="mt-2 text-base text-[#D6B8A3]">
-{t.waitingOtherPlayer}
-</p>
+<div className="mt-2 font-mono text-xs font-bold text-[#D6B8A3]">
+{t.lookAtTv}
+</div>
 </div>
 ) : (
 <>
-{/* slot picker buttons */}
-<div className="flex flex-col gap-2.5">
+<div className="text-center font-mono text-xs font-bold tracking-wider text-[#B6947E]">
+{t.pickSlotOnTv}
+</div>
+
+{/* big tactile numbered slot grid matching tv cogwheels */}
+<div
+className={`my-auto grid gap-3 ${
+bounds.length <= 2
+? 'grid-cols-2'
+: bounds.length <= 4
+? 'grid-cols-2'
+: 'grid-cols-3'
+}`}
+>
 {bounds.map((slot) => {
 const active = myPlayer.selectedSlot === slot.index;
-const labelText =
-slot.minYear === null && slot.maxYear !== null
-? `${t.beforeAll} ${slot.maxYear}`
-: slot.minYear !== null && slot.maxYear === null
-? `${t.afterAll} ${slot.minYear}`
-: `${slot.minYear} — ${slot.maxYear}`;
-
 return (
 <button
 key={slot.index}
 type="button"
 data-testid={`phone-slot-${slot.index}`}
-disabled={state.phase === 'REVEALING'}
+aria-label={`${t.slotLabel} ${slot.index + 1}`}
+aria-pressed={active}
 onClick={() =>
 runAction({
 type: 'select_slot',
 slot: slot.index
 })
 }
-className={`flex min-h-[54px] w-full items-center justify-between rounded-2xl border-2 px-4 py-3 text-left transition-transform active:scale-[0.98] ${
+className={`flex min-h-[88px] flex-col items-center justify-center rounded-2xl border-2 font-mono transition-transform active:scale-95 ${
 active
-? 'border-[#2DD4BF] bg-[#16332E] text-[#F3E8DC]'
-: 'border-[#C87544]/50 bg-[#1B100B] text-[#E5D2C3]'
+? 'border-[#2DD4BF] bg-[#163832] text-[#5EEAD4] shadow-[0_0_24px_rgba(45,212,191,0.3)]'
+: 'border-[#C87544]/55 bg-[#1B100B] text-[#F3E8DC]'
 }`}
 >
-<div className="flex items-center gap-3">
-<span
-className={`flex h-9 w-9 items-center justify-center rounded-xl font-mono text-lg font-black tabular-nums ${
-active
-? 'bg-[#2DD4BF] text-[#091816]'
-: 'bg-[#2D1A11] text-[#E3A074]'
-}`}
->
+<span className="text-4xl font-black tabular-nums">
 {slot.index + 1}
 </span>
-<span className="font-mono text-lg font-black tabular-nums">
-{labelText}
-</span>
-</div>
-{slot.precisionBonus > 0 && (
-<span className="font-mono text-xs font-bold text-[#5EEAD4] tabular-nums">
-+{slot.precisionBonus} {t.narrowGapHint}
-</span>
-)}
 </button>
 );
 })}
 </div>
 
 {/* primary thumb-zone confirm cta */}
-<div className="pt-2">
 <button
 type="button"
 data-testid="phone-confirm-btn"
-disabled={
-myPlayer.selectedSlot === null ||
-state.phase === 'REVEALING'
-}
+disabled={myPlayer.selectedSlot === null}
 onClick={() => runAction({ type: 'confirm_slot' })}
-className="w-full min-h-[58px] rounded-2xl border-2 border-[#5EEAD4] bg-[#155248] px-5 text-xl font-black text-[#F3E8DC] transition-transform active:scale-95 disabled:opacity-40"
+className="w-full min-h-[62px] rounded-2xl border-2 border-[#5EEAD4] bg-[#155248] px-5 text-xl font-black text-[#F3E8DC] transition-transform active:scale-95 disabled:opacity-35"
 >
 {state.mode === 'duel'
 ? t.lockChoiceBtn
 : t.confirmSlotBtn}
 </button>
-</div>
 </>
 )}
 </>
 )}
 
-{/* SOLO WIN / LOSS RESULT CONTROLS */}
+{/* SOLO RESULT: ACTION BUTTONS ONLY (YEAR & MATH LIVE ON TV) */}
 {state.status === 'PLAYING' &&
 state.mode === 'solo' &&
 (state.phase === 'RESULT_SOLO_WIN' ||
-state.phase === 'RESULT_SOLO_LOSS') &&
-state.soloReveal && (
+state.phase === 'RESULT_SOLO_LOSS') && (
 <div className="my-auto flex flex-col gap-4">
-<div
-className={`rounded-3xl border-2 p-6 text-center ${
-state.soloReveal.isCorrect
-? 'border-[#2DD4BF] bg-[#122D28]'
-: 'border-rose-400 bg-[#2E1318]'
-}`}
->
-<div className="font-mono text-5xl font-black text-[#F3E8DC] tabular-nums">
-{state.soloReveal.event.year}
-</div>
-{state.soloReveal.timedOut ? (
-<div className="mt-4 flex justify-center">
-<NoAnswerStamp lang={lang} size="md" />
-</div>
-) : (
-<div
-className={`mt-2 font-display text-2xl font-black ${
-state.soloReveal.isCorrect
-? 'text-[#5EEAD4]'
-: 'text-rose-300'
-}`}
->
-{state.soloReveal.isCorrect
-? `${t.correctBadge} +${
-state.soloReveal.baseStepPoints +
-state.soloReveal.precisionBonus
-}`
-: t.missBadge}
-</div>
-)}
-{state.soloReveal.autoBanked && (
-<div className="mt-2 font-bold text-[#C084FC]">
-{t.autoBanked}
-</div>
-)}
+<div className="text-center font-mono text-sm font-bold text-[#D6B8A3]">
+{t.resultsOnTv}
 </div>
 
 {state.phase === 'RESULT_SOLO_WIN' &&
 state.roundBank > 0 &&
 state.cardsPlayed < state.targetCards ? (
-<div className="grid grid-cols-1 gap-3">
+<div className="flex flex-col gap-3">
 <button
 type="button"
 data-testid="phone-bank-btn"
 onClick={() => runAction({ type: 'solo_bank' })}
-className="w-full min-h-[58px] rounded-2xl border-2 border-[#5EEAD4] bg-[#155248] text-xl font-black text-[#F3E8DC] active:scale-95"
+className="w-full min-h-[64px] rounded-2xl border-2 border-[#5EEAD4] bg-[#155248] text-xl font-black text-[#F3E8DC] active:scale-95"
 >
 {t.bankNowBtn} (+{state.roundBank})
 </button>
@@ -644,7 +518,7 @@ className="w-full min-h-[58px] rounded-2xl border-2 border-[#5EEAD4] bg-[#155248
 type="button"
 data-testid="phone-risk-btn"
 onClick={() => runAction({ type: 'solo_continue' })}
-className="w-full min-h-[58px] rounded-2xl border-2 border-[#C87544] bg-[#361D12] text-xl font-black text-[#F3E8DC] active:scale-95"
+className="w-full min-h-[64px] rounded-2xl border-2 border-[#C87544] bg-[#361D12] text-xl font-black text-[#F3E8DC] active:scale-95"
 >
 {t.riskNextBtn}
 </button>
@@ -654,95 +528,49 @@ className="w-full min-h-[58px] rounded-2xl border-2 border-[#C87544] bg-[#361D12
 type="button"
 data-testid="phone-next-btn"
 onClick={() => runAction({ type: 'solo_continue' })}
-className="w-full min-h-[58px] rounded-2xl border-2 border-[#C87544] bg-[#361D12] text-xl font-black text-[#F3E8DC] active:scale-95"
+className="w-full min-h-[64px] rounded-2xl border-2 border-[#C87544] bg-[#361D12] text-xl font-black text-[#F3E8DC] active:scale-95"
 >
-{t.nextCardBtn}
+{state.cardsPlayed >= state.targetCards
+? t.summaryBtn
+: t.nextCardBtn}
 </button>
 )}
 </div>
 )}
 
-{/* DUEL RESULT CONTROLS */}
+{/* DUEL RESULT: NEXT BUTTON ONLY (DETAILS LIVE ON TV) */}
 {state.status === 'PLAYING' &&
 state.mode === 'duel' &&
-state.phase === 'RESULT_DUEL' &&
-state.duelReveal && (
+state.phase === 'RESULT_DUEL' && (
 <div className="my-auto flex flex-col gap-4">
-{(() => {
-const mine = state.duelReveal.outcomes.find(
-(o) => o.playerId === myPlayer.playerId
-);
-return (
-<div
-className={`rounded-3xl border-2 p-6 text-center ${
-mine?.isCorrect
-? 'border-[#2DD4BF] bg-[#122D28]'
-: 'border-rose-400 bg-[#2E1318]'
-}`}
->
-<div className="font-mono text-5xl font-black text-[#F3E8DC] tabular-nums">
-{state.duelReveal.event.year}
+<div className="text-center font-mono text-sm font-bold text-[#D6B8A3]">
+{t.resultsOnTv}
 </div>
-{mine?.timedOut ? (
-<div className="mt-4 flex justify-center">
-<NoAnswerStamp lang={lang} size="md" />
-</div>
-) : (
-<div
-className={`mt-2 font-display text-2xl font-black ${
-mine?.isCorrect
-? 'text-[#5EEAD4]'
-: 'text-rose-300'
-}`}
->
-{mine?.isCorrect
-? `${t.correctBadge} +${mine.totalPoints}`
-: t.missBadge}
-</div>
-)}
-</div>
-);
-})()}
-
 <button
 type="button"
 data-testid="phone-duel-next-btn"
 disabled={myPlayer.readyNext}
 onClick={() => runAction({ type: 'duel_ready_next' })}
-className="w-full min-h-[56px] rounded-2xl border-2 border-[#C87544] bg-[#361D12] text-xl font-black text-[#F3E8DC] active:scale-95 disabled:opacity-50"
+className="w-full min-h-[64px] rounded-2xl border-2 border-[#C87544] bg-[#361D12] text-xl font-black text-[#F3E8DC] active:scale-95 disabled:opacity-50"
 >
-{myPlayer.readyNext ? t.lockedIn : t.nextCardBtn}
+{myPlayer.readyNext ? `${t.lockedIn} ✓` : t.nextCardBtn}
 </button>
 </div>
 )}
 
-{/* RESULTS SCREEN ON PHONE */}
+{/* FINAL RESULTS: SUMMARY LIVES ON TV, REMOTE HAS FINISH BUTTON */}
 {state.status === 'RESULTS' && (
 <div className="my-auto flex flex-col gap-4 text-center">
-<div className="rounded-3xl border-2 border-[#C87544] bg-[#1D110C] p-6">
-<div className="font-mono text-sm font-bold text-[#E3A074]">
-{state.mode === 'solo'
-? t.soloCardTitle
-: t.duelWinnerTitle}
+<div className="font-display text-2xl font-black text-[#E3A074]">
+{t.lookAtTv}
 </div>
-<div className="mt-3 font-mono text-6xl font-black text-[#F3E8DC] tabular-nums">
-{myPlayer.score}
-</div>
-{state.mode === 'solo' && state.soloPlacementRank && (
-<div className="mt-2 text-xl font-bold text-[#C084FC]">
-{t.placedInTop} #{state.soloPlacementRank}
-</div>
-)}
-</div>
-
 <button
 type="button"
 data-testid="phone-finish-btn"
 onClick={() => runAction({ type: 'finish_now' })}
-className="w-full min-h-[56px] rounded-2xl border-2 border-[#C87544] bg-[#2D1A11] text-lg font-black text-[#F3E8DC] active:scale-95"
+className="w-full min-h-[60px] rounded-2xl border-2 border-[#C87544] bg-[#2D1A11] text-lg font-black text-[#F3E8DC] active:scale-95"
 >
-{t.finishNowBtn} ({state.resultsSecondsLeft}
-{t.afkSecondsUnit})
+{t.finishNowBtn}
 </button>
 </div>
 )}

@@ -1073,7 +1073,7 @@ const nextTimeline: TimelineCard[] = anchorEvent
 : [];
 const draw = drawNextCard(
 { ...afterBank, timeline: nextTimeline },
-[],
+action.seenIds || [],
 false,
 rng
 );
@@ -1320,7 +1320,8 @@ left <= 5 ? 'tick' : 'none'
 );
 }
 
-// turn timer reached zero: resolve as no-answer miss
+// turn timer reached zero: selected slot counts as answer
+// only players with no slot chosen get a no-answer timeout
 const card = base.currentCard;
 const bounds = getSlotBounds(base.timeline);
 const trueSlot = findTrueSlot(base.timeline, card.year);
@@ -1329,6 +1330,21 @@ const nextCardsPlayed = base.cardsPlayed + 1;
 if (base.mode === 'solo') {
 const p = base.players[0];
 if (!p) return prev;
+if (p.selectedSlot !== null) {
+const lockedSolo: ArcadePlayer = {
+...p,
+lockedIn: true
+};
+return withSound(
+{
+...base,
+phase: 'REVEALING',
+turnSecondsLeft: 0,
+players: [lockedSolo]
+},
+'reveal'
+);
+}
 const burned = base.roundBank;
 const nextTimeline = insertIntoTimeline(
 base.timeline,
@@ -1372,19 +1388,24 @@ burnedPoints: burned
 );
 }
 
-// duel timeout: if someone answered, run reveal for them
-// if nobody answered, jump straight to dual no-answer reveal
-const anyLocked = base.players.some(
-(p) => p.lockedIn && p.selectedSlot !== null
+// duel timeout: auto-lock any player who picked a slot
+// only players with null slot are marked timed out
+const anyPicked = base.players.some(
+(p) => p.selectedSlot !== null
 );
-if (anyLocked) {
+if (anyPicked) {
+const autoLocked = base.players.map((p) =>
+p.selectedSlot !== null ? { ...p, lockedIn: true } : p
+);
+const allPicked = autoLocked.every((p) => p.lockedIn);
 return withSound(
 {
 ...base,
 phase: 'REVEALING',
-turnSecondsLeft: 0
+turnSecondsLeft: 0,
+players: autoLocked
 },
-'timeup'
+allPicked ? 'reveal' : 'timeup'
 );
 }
 

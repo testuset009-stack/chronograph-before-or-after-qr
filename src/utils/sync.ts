@@ -176,14 +176,28 @@ window.localStorage.removeItem(getSeatKey(suffix));
 // falls back to fast http polling if socket drops
 export function useArcadeState(): {
 state: ArcadeState;
+loaded: boolean;
 connected: boolean;
 lanOrigin: string;
+syncState: (next: ArcadeState) => void;
 } {
 const [state, setState] = useState<ArcadeState>(() =>
 createInitialArcadeState()
 );
+const [loaded, setLoaded] = useState(false);
 const [connected, setConnected] = useState(false);
 const [lanOrigin, setLanOrigin] = useState('');
+
+function syncState(next: ArcadeState): void {
+setLoaded(true);
+setState((cur) => {
+// accept fresh state or higher version from same cycle
+if (next.version >= cur.version || next.soloToken !== cur.soloToken) {
+return next;
+}
+return cur;
+});
+}
 
 useEffect(() => {
 let active = true;
@@ -207,6 +221,7 @@ const res = await fetch('/api/arcade/state');
 if (!res.ok) return;
 const data = (await res.json()) as ArcadeState;
 if (active && data && typeof data.version === 'number') {
+setLoaded(true);
 setState(data);
 }
 } catch {
@@ -233,6 +248,7 @@ ws.onmessage = (ev) => {
 try {
 const msg = JSON.parse(String(ev.data));
 if (msg && msg.type === 'state' && msg.state && active) {
+setLoaded(true);
 setState(msg.state as ArcadeState);
 }
 } catch {
@@ -264,7 +280,7 @@ if (ws) ws.close();
 };
 }, []);
 
-return { state, connected, lanOrigin };
+return { state, loaded, connected, lanOrigin, syncState };
 }
 
 export interface JoinResult {

@@ -15,7 +15,7 @@ return `${window.location.pathname}${window.location.search}`;
 
 export default function App() {
 const [loc, setLoc] = useState(getLocationKey);
-const { state, lanOrigin } = useArcadeState();
+const { state, loaded, lanOrigin, syncState } = useArcadeState();
 
 useEffect(() => {
 function onPop(): void {
@@ -37,7 +37,14 @@ const isEmbedded = loc.includes('embedded=1');
 
 let content = <TvView state={state} lanOrigin={lanOrigin} />;
 if (pathname.startsWith('/play')) {
-content = <PlayerView key={loc} state={state} />;
+content = (
+<PlayerView
+key={loc}
+state={state}
+loaded={loaded}
+onSyncState={syncState}
+/>
+);
 } else if (pathname.startsWith('/admin')) {
 content = <AdminView state={state} />;
 } else if (pathname.startsWith('/debug')) {

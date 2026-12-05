@@ -94,14 +94,14 @@ isSoloChosen
 }`}
 >
 {/* crisp steampunk brass cogwheel ring around slot number */}
-<div className="relative flex h-12 w-12 items-center justify-center">
+<div className="relative flex h-14 w-14 items-center justify-center">
 <svg
 viewBox="0 0 48 48"
 aria-hidden="true"
 className={`absolute inset-0 h-full w-full ${
 isSoloChosen
 ? 'text-[#2DD4BF]'
-: 'text-[#C87544]/70'
+: 'text-[#C87544]/75'
 }`}
 >
 <circle
@@ -115,7 +115,7 @@ strokeDasharray="6 5"
 />
 </svg>
 <span
-className={`relative z-10 font-mono text-2xl font-black tabular-nums ${
+className={`relative z-10 font-mono text-3xl font-black tabular-nums ${
 isSoloChosen
 ? 'text-[#5EEAD4]'
 : 'text-[#F3E8DC]'

@@ -579,3 +579,113 @@ assert.equal(beerCount, 50);
 assert.equal(invCount, 56);
 assert.equal(BUILTIN_EVENTS.length, 134);
 });
+
+test('solo timer expiry auto-submits selected slot as real answer', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_solo',
+playerId: 'p1',
+name: 'Олексій',
+seenIds: [],
+now: 1000
+});
+s = {
+...s,
+timeline: [{ event: makeEvent('a1', 1950), isAnchor: true }],
+currentCard: makeEvent('c1', 2000),
+phase: 'PLACING',
+turnSecondsLeft: 1
+};
+// select slot 1 (> 1950) without tapping confirm
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 2000
+});
+assert.equal(s.players[0].selectedSlot, 1);
+assert.equal(s.players[0].lockedIn, false);
+
+// timer expires -> auto-locks and reveals chosen slot
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 3000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+assert.equal(s.phase, 'REVEALING');
+assert.equal(s.turnSecondsLeft, 0);
+assert.equal(s.players[0].lockedIn, true);
+assert.equal(s.soundCue, 'reveal');
+
+// complete_reveal scores the auto-submitted slot cleanly
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 5200
+});
+assert.equal(s.phase, 'RESULT_SOLO_WIN');
+assert.equal(s.soloReveal?.isCorrect, true);
+assert.equal(s.soloReveal?.timedOut, false);
+assert.equal(s.soloReveal?.selectedSlot, 1);
+assert.equal(s.roundBank, 100);
+});
+
+test('duel timer expiry auto-submits unconfirmed selected slot while null slot times out', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p1',
+name: 'Тарас',
+seenIds: [],
+now: 1000
+});
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p2',
+name: 'Остап',
+seenIds: [],
+now: 1500
+});
+s = {
+...s,
+timeline: [{ event: makeEvent('a1', 1950), isAnchor: true }],
+currentCard: makeEvent('c1', 2005),
+phase: 'PLACING',
+turnSecondsLeft: 1
+};
+// p1 taps slot 1 without pressing confirm; p2 taps nothing
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 2000
+});
+assert.equal(s.players[0].lockedIn, false);
+
+// timer hits 0 -> p1 auto-locks, enters REVEALING
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 3000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+assert.equal(s.phase, 'REVEALING');
+assert.equal(s.players[0].lockedIn, true);
+assert.equal(s.players[1].lockedIn, false);
+
+// complete_reveal awards p1 and marks only p2 timedOut
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 5200
+});
+assert.equal(s.phase, 'RESULT_DUEL');
+const o1 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p1');
+const o2 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p2');
+assert.equal(o1?.isCorrect, true);
+assert.equal(o1?.timedOut, false);
+assert.equal(o1?.selectedSlot, 1);
+assert.equal(o1?.totalPoints, 100);
+assert.equal(o2?.isCorrect, false);
+assert.equal(o2?.timedOut, true);
+assert.equal(o2?.totalPoints, 0);
+});

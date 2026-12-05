@@ -112,6 +112,10 @@ packPop: string;
 packHistory: string;
 packScience: string;
 packCustom: string;
+lookAtTv: string;
+pickSlotOnTv: string;
+resultsOnTv: string;
+summaryBtn: string;
 }
 
 const UK: CopyDict = {
@@ -223,7 +227,11 @@ packAll: 'Усі картки (800–2026)',
 packPop: 'Історія міста Дніпро',
 packHistory: 'Історія пива та пивоваріння',
 packScience: 'Винаходи, відкриття та факти',
-packCustom: 'Тільки власні'
+packCustom: 'Тільки власні',
+lookAtTv: 'Дивіться на екран ТВ',
+pickSlotOnTv: 'Оберіть номер слоту на ТВ',
+resultsOnTv: 'Результат на екрані ТВ',
+summaryBtn: 'Підсумки'
 };
 
 const EN: CopyDict = {
@@ -335,7 +343,11 @@ packAll: 'All Cards (800–2026)',
 packPop: 'History of Dnipro',
 packHistory: 'Beer & Brewing History',
 packScience: 'Inventions & Facts',
-packCustom: 'Custom Only'
+packCustom: 'Custom Only',
+lookAtTv: 'Look at the TV screen',
+pickSlotOnTv: 'Pick the slot number from the TV',
+resultsOnTv: 'Check the TV screen',
+summaryBtn: 'Summary'
 };
 
 export function getCopy(lang: Language): CopyDict {

@@ -716,6 +716,7 @@ now
 updated = dispatchArcade({
 type: 'solo_bank',
 playerId,
+seenIds: getCombinedSeenIds(),
 now
 });
 } else if (act.type === 'solo_continue') {

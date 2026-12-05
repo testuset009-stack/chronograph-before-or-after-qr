@@ -217,6 +217,7 @@ now: number;
 | {
 type: 'solo_bank';
 playerId: string;
+seenIds?: string[];
 now: number;
 }
 | {
