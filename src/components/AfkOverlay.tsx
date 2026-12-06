@@ -7,6 +7,7 @@ interface AfkOverlayProps {
 afk: AfkWarning;
 lang: Language;
 interactive?: boolean;
+contained?: boolean;
 onConfirm?: () => void;
 }
 
@@ -14,6 +15,7 @@ export function AfkOverlay({
 afk,
 lang,
 interactive = false,
+contained = false,
 onConfirm
 }: AfkOverlayProps) {
 if (!afk.active) return null;
@@ -28,7 +30,9 @@ return (
 role="alertdialog"
 aria-modal="true"
 data-testid="afk-modal"
-className="fixed inset-0 z-50 flex items-center justify-center bg-[#090504]/90 p-6"
+className={`${
+contained ? 'absolute' : 'fixed'
+} inset-0 z-50 flex items-center justify-center bg-[#090504]/90 p-6`}
 >
 <div className="relative w-full max-w-2xl rounded-3xl border-4 border-[#C87544] bg-gradient-to-b from-[#2B1911] to-[#140B08] p-8 text-center shadow-[0_0_70px_rgba(200,117,68,0.4)]">
 {/* brass corner rivets */}

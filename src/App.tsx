@@ -51,7 +51,9 @@ content = <AdminView state={state} />;
 content = (
 <DebugSplitView
 state={state}
+loaded={loaded}
 lanOrigin={lanOrigin}
+onSyncState={syncState}
 onNavigate={navigate}
 />
 );

@@ -17,28 +17,43 @@ sendPlayerAction
 import { AfkOverlay } from './AfkOverlay';
 import { PurpleFoxMark } from './FoxLogo';
 
+export interface PlayerLaunchParams {
+mode: ArcadeMode;
+token: string;
+sim: string;
+}
+
 interface PlayerViewProps {
 state: ArcadeState;
 loaded: boolean;
 onSyncState: (next: ArcadeState) => void;
+overrideParams?: PlayerLaunchParams;
+embedded?: boolean;
 }
 
 export function PlayerView({
 state,
 loaded,
-onSyncState
+onSyncState,
+overrideParams,
+embedded = false
 }: PlayerViewProps) {
 const lang = state.settings.lang;
 const t = getCopy(lang);
 
-const urlParams = useMemo(() => {
+const urlParams = useMemo<PlayerLaunchParams>(() => {
+if (overrideParams) return overrideParams;
 const sp = new URLSearchParams(window.location.search);
 const rawMode = sp.get('mode');
 const mode: ArcadeMode = rawMode === 'duel' ? 'duel' : 'solo';
 const token = (sp.get('t') || '').trim();
 const sim = (sp.get('sim') || '').trim();
 return { mode, token, sim };
-}, []);
+}, [
+overrideParams?.mode,
+overrideParams?.token,
+overrideParams?.sim
+]);
 
 const [profile, setProfile] = useState(() =>
 loadLocalProfile(urlParams.sim)
@@ -54,7 +69,7 @@ const [lockReason, setLockReason] = useState<
 const [submitting, setSubmitting] = useState(false);
 const recordedResultRef = useRef<number>(0);
 
-// auto-restore active seat on page reload or phone wake
+// auto-restore active seat on page reload with 3.5s safety guard
 useEffect(() => {
 let active = true;
 const saved = loadSavedSeat(urlParams.sim);
@@ -62,12 +77,16 @@ if (!saved || saved.playerId !== profile.playerId) {
 setCheckingSeat(false);
 return;
 }
+const guard = setTimeout(() => {
+if (active) setCheckingSeat(false);
+}, 3500);
 reattachArcadeSession({
 seatToken: saved.seatToken,
 playerId: saved.playerId
 })
 .then((res) => {
 if (!active) return;
+clearTimeout(guard);
 if (res.ok && res.seatToken) {
 if (res.state) onSyncState(res.state);
 setSeatToken(res.seatToken);
@@ -83,10 +102,12 @@ clearSavedSeat(urlParams.sim);
 setCheckingSeat(false);
 })
 .catch(() => {
+clearTimeout(guard);
 if (active) setCheckingSeat(false);
 });
 return () => {
 active = false;
+clearTimeout(guard);
 };
 }, []);
 
@@ -248,10 +269,14 @@ const bounds = useMemo(
 const accent = myPlayer?.color ||
 (urlParams.mode === 'duel' ? '#38BDF8' : '#A855F7');
 
+const shellHeight = embedded ? 'min-h-full h-full' : 'min-h-[100dvh]';
+
 // BRIEF SEAT REATTACH CHECK ON RELOAD
 if (preJoinCheck === 'checking') {
 return (
-<div className="flex min-h-screen items-center justify-center bg-[#120A07] text-[#E3A074]">
+<div
+className={`flex ${shellHeight} items-center justify-center bg-[#120A07] text-[#E3A074]`}
+>
 <PurpleFoxMark size={76} />
 </div>
 );
@@ -263,7 +288,7 @@ const isBusy = preJoinCheck === 'busy';
 return (
 <div
 data-testid="player-locked-screen"
-className="flex min-h-screen flex-col items-center justify-center bg-[#120A07] px-5 py-10 text-center text-[#F3E8DC]"
+className={`flex ${shellHeight} flex-col items-center justify-center bg-[#120A07] px-5 py-8 text-center text-[#F3E8DC]`}
 >
 <PurpleFoxMark size={92} />
 <div className="mt-6 w-full max-w-md rounded-3xl border-2 border-[#C87544]/75 bg-[#1D110C] p-7">
@@ -286,7 +311,7 @@ if (!seatToken || !myPlayer) {
 return (
 <div
 data-testid="player-join-screen"
-className="flex min-h-screen flex-col items-center justify-center bg-[#120A07] px-5 py-8 text-[#F3E8DC]"
+className={`flex ${shellHeight} flex-col items-center justify-center bg-[#120A07] px-5 py-6 text-[#F3E8DC]`}
 >
 <div className="w-full max-w-md rounded-3xl border-2 border-[#C87544]/75 bg-[#1D110C] p-6 shadow-[0_14px_40px_rgba(0,0,0,0.5)]">
 <div className="flex items-center gap-3">
@@ -368,7 +393,7 @@ borderColor: '#F3E8DC'
 return (
 <div
 data-testid="player-controller"
-className="flex min-h-[100dvh] flex-col bg-[#120A07] text-[#F3E8DC]"
+className={`relative flex ${shellHeight} flex-col bg-[#120A07] text-[#F3E8DC]`}
 >
 {/* whisper-thin player identity bar */}
 <header
@@ -581,6 +606,7 @@ className="w-full min-h-[60px] rounded-2xl border-2 border-[#C87544] bg-[#2D1A11
 afk={state.afkWarning}
 lang={lang}
 interactive={true}
+contained={embedded}
 onConfirm={() => runAction({ type: 'heartbeat' })}
 />
 </div>

@@ -1,12 +1,15 @@
 // responsive developer simulator: live 16:9 tv + 2 virtual phones
-// switches cleanly to full-screen single-pane tabs on smartphones
+// renders phones inline (no nested iframes) so proxy/mobile never hangs
 import { useState } from 'react';
 import { ArcadeState } from '../game/types';
+import { PlayerLaunchParams, PlayerView } from './PlayerView';
 import { TvView } from './TvView';
 
 interface DebugSplitViewProps {
 state: ArcadeState;
+loaded: boolean;
 lanOrigin: string;
+onSyncState: (next: ArcadeState) => void;
 onNavigate: (url: string) => void;
 }
 
@@ -21,53 +24,69 @@ return 'split';
 
 export function DebugSplitView({
 state,
+loaded,
 lanOrigin,
+onSyncState,
 onNavigate
 }: DebugSplitViewProps) {
 const [viewMode, setViewMode] = useState<SimViewMode>(getInitialView);
 const [toolsOpen, setToolsOpen] = useState(false);
-const [phone1Url, setPhone1Url] = useState<string>('');
-const [phone2Url, setPhone2Url] = useState<string>('');
+const [phone1Params, setPhone1Params] =
+useState<PlayerLaunchParams | null>(null);
+const [phone2Params, setPhone2Params] =
+useState<PlayerLaunchParams | null>(null);
 const [seq1, setSeq1] = useState(1);
 const [seq2, setSeq2] = useState(1);
 
-function openSoloP1(): void {
-setPhone1Url(
-`/play?mode=solo&t=${encodeURIComponent(
-state.soloToken
-)}&embedded=1&sim=p1`
-);
+async function resolveLiveToken(
+mode: 'solo' | 'duel'
+): Promise<string> {
+if (loaded) {
+return mode === 'solo' ? state.soloToken : state.duelToken;
+}
+try {
+const res = await fetch('/api/arcade/state');
+if (res.ok) {
+const snap = (await res.json()) as ArcadeState;
+onSyncState(snap);
+return mode === 'solo' ? snap.soloToken : snap.duelToken;
+}
+} catch {
+// fall back to current state token
+}
+return mode === 'solo' ? state.soloToken : state.duelToken;
+}
+
+async function openSoloP1(): Promise<void> {
+const token = await resolveLiveToken('solo');
+setPhone1Params({ mode: 'solo', token, sim: 'p1' });
 setSeq1((n) => n + 1);
 if (viewMode !== 'split') setViewMode('p1');
 setToolsOpen(false);
 }
 
-function openDuelP1(): void {
-setPhone1Url(
-`/play?mode=duel&t=${encodeURIComponent(
-state.duelToken
-)}&embedded=1&sim=p1`
-);
+async function openDuelP1(): Promise<void> {
+const token = await resolveLiveToken('duel');
+setPhone1Params({ mode: 'duel', token, sim: 'p1' });
 setSeq1((n) => n + 1);
 if (viewMode !== 'split') setViewMode('p1');
 setToolsOpen(false);
 }
 
-function openDuelP2(): void {
-setPhone2Url(
-`/play?mode=duel&t=${encodeURIComponent(
-state.duelToken
-)}&embedded=1&sim=p2`
-);
+async function openDuelP2(): Promise<void> {
+const token = await resolveLiveToken('duel');
+setPhone2Params({ mode: 'duel', token, sim: 'p2' });
 setSeq2((n) => n + 1);
 if (viewMode !== 'split') setViewMode('p2');
 setToolsOpen(false);
 }
 
 function openExpiredTest(): void {
-setPhone2Url(
-'/play?mode=solo&t=EXPIRED_TEST&embedded=1&sim=p2'
-);
+setPhone2Params({
+mode: 'solo',
+token: 'EXPIRED_TEST',
+sim: 'p2'
+});
 setSeq2((n) => n + 1);
 if (viewMode !== 'split') setViewMode('p2');
 setToolsOpen(false);
@@ -370,25 +389,29 @@ showP1 ? 'flex' : 'hidden'
 <span>ТЕЛЕФОН 1 (P1 / SOLO)</span>
 <button
 type="button"
-onClick={() =>
+onClick={() => {
+const m = phone1Params?.mode || 'solo';
+const tok = m === 'duel' ? state.duelToken : state.soloToken;
 onNavigate(
-`/play?mode=solo&t=${encodeURIComponent(
-state.soloToken
-)}&sim=p1`
-)
-}
+`/play?mode=${m}&t=${encodeURIComponent(tok)}&sim=p1`
+);
+}}
 className="rounded border border-[#A855F7]/60 px-2 py-0.5 text-[10px] text-white"
 >
 На весь екран ↗
 </button>
 </div>
-{phone1Url ? (
-<iframe
+{phone1Params ? (
+<div className="relative min-h-0 flex-1 overflow-y-auto">
+<PlayerView
 key={`p1-${seq1}`}
-title="Phone 1 Simulator"
-src={phone1Url}
-className="h-full w-full flex-1 border-0"
+state={state}
+loaded={loaded}
+onSyncState={onSyncState}
+overrideParams={phone1Params}
+embedded={true}
 />
+</div>
 ) : (
 <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center text-sm text-[#B6947E]">
 <span>Запустіть телефон гравця 1 в один клік</span>
@@ -434,13 +457,17 @@ className="rounded border border-[#38BDF8]/60 px-2 py-0.5 text-[10px] text-white
 На весь екран ↗
 </button>
 </div>
-{phone2Url ? (
-<iframe
+{phone2Params ? (
+<div className="relative min-h-0 flex-1 overflow-y-auto">
+<PlayerView
 key={`p2-${seq2}`}
-title="Phone 2 Simulator"
-src={phone2Url}
-className="h-full w-full flex-1 border-0"
+state={state}
+loaded={loaded}
+onSyncState={onSyncState}
+overrideParams={phone2Params}
+embedded={true}
 />
+</div>
 ) : (
 <div className="flex flex-1 flex-col items-center justify-center gap-3 p-5 text-center text-sm text-[#B6947E]">
 <span>Для синхронної дуелі запустіть Тел 1 і Тел 2</span>
