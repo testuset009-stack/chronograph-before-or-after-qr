@@ -3,6 +3,7 @@
 import crypto from 'crypto';
 import dns from 'dns/promises';
 import express, { Request, Response, NextFunction } from 'express';
+import fs from 'fs';
 import http from 'http';
 import net from 'net';
 import os from 'os';
@@ -32,12 +33,49 @@ import { unsealCardPack } from './src/utils/packCrypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// load build-time .env file when present next to server
+// lets apk bundle PACK_SYNC_KEY privately outside public git repo
+function loadLocalEnvFile(filePath: string): void {
+try {
+if (!fs.existsSync(filePath)) return;
+const raw = fs.readFileSync(filePath, 'utf8');
+for (const line of raw.split(/\r?\n/)) {
+const trimmed = line.trim();
+if (!trimmed || trimmed.startsWith('#')) continue;
+const eq = trimmed.indexOf('=');
+if (eq <= 0) continue;
+const key = trimmed.slice(0, eq).trim();
+let val = trimmed.slice(eq + 1).trim();
+if (
+(val.startsWith('"') && val.endsWith('"')) ||
+(val.startsWith("'") && val.endsWith("'"))
+) {
+val = val.slice(1, -1);
+}
+if (key && val) {
+process.env[key] = val;
+}
+}
+} catch {
+// ignore unreadable env file
+}
+}
+
+loadLocalEnvFile(path.join(__dirname, '.env'));
+
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
+
+// public github repository hosting encrypted .cfpx card packs
+// direct link only exposes ciphertext unreadable without key
+const DEFAULT_SYNC_PACK_URL =
+'https://raw.githubusercontent.com/testuset009-stack/chronograph-packs/main/packs/chronograph.cfpx';
 
 // android tv apk passes private files dir via CHRONO_DATA_DIR
 // local dev falls back cleanly to ./data folder
 const DATA_DIR = resolveDataDir(path.join(__dirname, 'data'));
+loadLocalEnvFile(path.join(DATA_DIR, '.env'));
 const STATE_FILE = path.join(DATA_DIR, 'arcade-state.json');
 const PLAYERS_FILE = path.join(DATA_DIR, 'players.json');
 const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
@@ -911,13 +949,13 @@ state: updated
 app.get('/api/admin/status', (_req, res) => {
 const usingEnvPin = Boolean(getEnvPin());
 const hasStored = Boolean(loadStoredAdminPin());
-const hasEnvPackKey = Boolean(
+const syncReady = Boolean(
 (process.env.PACK_SYNC_KEY || '').trim()
 );
 res.json({
 needsSetup: !usingEnvPin && !hasStored,
 usingEnvPin,
-hasEnvPackKey
+syncReady
 });
 });
 
@@ -1054,34 +1092,18 @@ return;
 res.json({ ok: true, state: updated });
 });
 
-// fetch and decrypt remote .cfpx pack from owner website
-// validates public https url, unseals aes-gcm, and merges by id
-app.post('/api/admin/sync-packs', requireAdminAuth, async (req, res) => {
-const body = req.body as {
-url?: unknown;
-passphrase?: unknown;
-};
+// one-click fetch and decrypt .cfpx pack from public packs repo
+// url and key come strictly from built-in server config / .env
+app.post('/api/admin/sync-packs', requireAdminAuth, async (_req, res) => {
 const rawUrl =
-typeof body?.url === 'string' && body.url.trim()
-? body.url.trim()
-: arcadeState.settings.syncPackUrl;
-const keyStr =
-typeof body?.passphrase === 'string' &&
-body.passphrase.trim()
-? body.passphrase.trim()
-: (process.env.PACK_SYNC_KEY || '').trim();
+(process.env.PACK_SYNC_URL || '').trim() ||
+DEFAULT_SYNC_PACK_URL;
+const keyStr = (process.env.PACK_SYNC_KEY || '').trim();
 
-if (!rawUrl) {
-res.status(400).json({
-ok: false,
-error: 'Вкажіть HTTPS-посилання на файл .cfpx'
-});
-return;
-}
 if (!keyStr) {
 res.status(400).json({
 ok: false,
-error: 'Вкажіть ключ розшифровки або задайте PACK_SYNC_KEY'
+error: 'Ключ синхронізації не налаштований у збірці (.env)'
 });
 return;
 }
@@ -1098,6 +1120,9 @@ err instanceof Error ? err.message : 'Недопустима адреса'
 return;
 }
 
+// bust cdn cache so freshly pushed packs load right away
+safeUrl.searchParams.set('ts', String(Date.now()));
+
 let rawPack = '';
 try {
 const upstream = await fetch(safeUrl.toString(), {
@@ -1105,13 +1130,14 @@ method: 'GET',
 redirect: 'error',
 signal: AbortSignal.timeout(8000),
 headers: {
-Accept: 'text/plain, application/octet-stream'
+Accept: 'text/plain, application/octet-stream',
+'Cache-Control': 'no-cache'
 }
 });
 if (!upstream.ok) {
 res.status(502).json({
 ok: false,
-error: `Сервер повернув помилку HTTP ${upstream.status}`
+error: `Сервер пакетів повернув HTTP ${upstream.status}`
 });
 return;
 }
@@ -1151,12 +1177,6 @@ if (existingIds.has(c.id)) updatedCount++;
 else added++;
 }
 
-if (rawUrl !== arcadeState.settings.syncPackUrl) {
-dispatchArcade({
-type: 'update_settings',
-patch: { syncPackUrl: rawUrl }
-});
-}
 const nextState = dispatchArcade({
 type: 'merge_synced_cards',
 cards

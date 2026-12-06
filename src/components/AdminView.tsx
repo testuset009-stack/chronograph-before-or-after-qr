@@ -21,7 +21,7 @@ const t = getCopy(state.settings.lang);
 
 const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
 const [usingEnvPin, setUsingEnvPin] = useState(false);
-const [hasEnvPackKey, setHasEnvPackKey] = useState(false);
+const [syncReady, setSyncReady] = useState(true);
 const [authToken, setAuthToken] = useState<string | null>(null);
 const [pinInput, setPinInput] = useState('');
 const [pinConfirm, setPinConfirm] = useState('');
@@ -55,15 +55,11 @@ const [confirmClear, setConfirmClear] = useState(false);
 const [editingId, setEditingId] = useState<string | null>(null);
 const [editingName, setEditingName] = useState('');
 
-// custom card inputs and remote encrypted sync
+// custom card inputs and one-click pack sync
 const [cardYear, setCardYear] = useState('2007');
 const [cardTitle, setCardTitle] = useState('');
 const [cardFact, setCardFact] = useState('');
 const [bulkText, setBulkText] = useState('');
-const [syncUrl, setSyncUrl] = useState(
-state.settings.syncPackUrl || ''
-);
-const [syncKey, setSyncKey] = useState('');
 const [syncBusy, setSyncBusy] = useState(false);
 const [syncMsg, setSyncMsg] = useState<{
 ok: boolean;
@@ -98,7 +94,7 @@ fetch('/api/admin/status')
 .then((d) => {
 setNeedsSetup(Boolean(d.needsSetup));
 setUsingEnvPin(Boolean(d.usingEnvPin));
-setHasEnvPackKey(Boolean(d.hasEnvPackKey));
+setSyncReady(Boolean(d.syncReady));
 })
 .catch(() => setNeedsSetup(false));
 }, []);
@@ -112,9 +108,6 @@ setAfkWarn(state.settings.afkCountdownSec);
 setResultsSec(state.settings.resultsReturnSec);
 setPublicUrl(state.settings.publicBaseUrl);
 setSoundMuted(state.settings.soundMuted);
-if (state.settings.syncPackUrl) {
-setSyncUrl((cur) => cur || state.settings.syncPackUrl);
-}
 }, [state.settings]);
 
 function togglePack(cat: CardCategory): void {
@@ -265,10 +258,9 @@ rawText: bulkText
 if (ok) setBulkText('');
 }
 
-// pull sealed .cfpx pack from owner website via backend proxy
-// decrypts on server and merges cards into customCards by id
-async function handleRemoteSync(e: FormEvent): Promise<void> {
-e.preventDefault();
+// one-click sync of sealed .cfpx packs from configured repo
+// server uses built-in repo url and bundled env decryption key
+async function handleRemoteSync(): Promise<void> {
 if (!authToken || syncBusy) return;
 setSyncBusy(true);
 setSyncMsg(null);
@@ -276,13 +268,8 @@ try {
 const res = await fetch('/api/admin/sync-packs', {
 method: 'POST',
 headers: {
-'Content-Type': 'application/json',
 Authorization: `Bearer ${authToken}`
-},
-body: JSON.stringify({
-url: syncUrl.trim(),
-passphrase: syncKey.trim()
-})
+}
 });
 if (res.status === 401) {
 setAuthToken(null);
@@ -299,7 +286,6 @@ setSyncMsg({
 ok: true,
 text: `Готово: +${data.added} нових, оновлено ${data.updated}`
 });
-setSyncKey('');
 }
 } catch {
 setSyncMsg({
@@ -803,80 +789,47 @@ className="rounded-lg border border-rose-400/50 px-2.5 py-1 text-xs font-bold te
 </div>
 )}
 
-{/* TAB 3: CUSTOM CARDS + REMOTE ENCRYPTED PACK SYNC */}
+{/* TAB 3: CUSTOM CARDS + ONE-CLICK ENCRYPTED PACK SYNC */}
 {tab === 'cards' && (
 <div className="space-y-5 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6">
-<form
-onSubmit={handleRemoteSync}
+<div
 data-testid="admin-sync-form"
-className="space-y-3 rounded-2xl border-2 border-[#38BDF8]/55 bg-[#121922] p-4"
+className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#38BDF8]/55 bg-[#121922] p-4"
 >
-<div>
+<div className="min-w-0 flex-1">
 <h2 className="font-display text-lg font-black text-[#7DD3FC]">
 {t.adminSyncTitle}
 </h2>
 <p className="mt-1 text-xs leading-relaxed text-[#D6B8A3]">
 {t.adminSyncDesc}
 </p>
-</div>
-
-<div className="grid gap-3 sm:grid-cols-12">
-<div className="sm:col-span-7">
-<label className="block text-xs font-bold text-[#D6B8A3]">
-{t.adminSyncUrlLabel}
-</label>
-<input
-type="url"
-data-testid="admin-sync-url"
-value={syncUrl}
-onChange={(e) => setSyncUrl(e.target.value)}
-placeholder="https://yoursite.com/packs/chronograph.cfpx"
-className="mt-1 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/50 bg-[#0D1117] px-3 font-mono text-xs text-[#F3E8DC]"
-/>
-</div>
-
-<div className="sm:col-span-5">
-<label className="block text-xs font-bold text-[#D6B8A3]">
-{t.adminSyncKeyLabel}
-</label>
-<input
-type="password"
-data-testid="admin-sync-key"
-value={syncKey}
-onChange={(e) => setSyncKey(e.target.value)}
-placeholder={hasEnvPackKey ? '•••••••• (.env)' : ''}
-className="mt-1 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/50 bg-[#0D1117] px-3 font-mono text-xs text-[#F3E8DC]"
-/>
-</div>
-</div>
-
-{hasEnvPackKey && (
-<p className="text-xs text-[#7DD3FC]">
-{t.adminSyncKeyFromEnv}
+{!syncReady && (
+<p className="mt-1 text-xs font-bold text-rose-300">
+PACK_SYNC_KEY не заданий у .env цієї збірки.
 </p>
 )}
-
-<div className="flex flex-wrap items-center gap-3">
-<button
-type="submit"
-data-testid="admin-sync-btn"
-disabled={syncBusy || !syncUrl.trim()}
-className="min-h-[44px] rounded-xl border-2 border-[#38BDF8] bg-[#0F2F42] px-5 text-sm font-black text-[#F3E8DC] disabled:opacity-45"
->
-{syncBusy ? t.adminSyncRunning : t.adminSyncBtn}
-</button>
 {syncMsg && (
-<span
+<p
 data-testid="admin-sync-msg"
-className={`font-mono text-xs font-bold ${
+className={`mt-2 font-mono text-xs font-bold ${
 syncMsg.ok ? 'text-[#5EEAD4]' : 'text-rose-300'
 }`}
 >
 {syncMsg.text}
-</span>
+</p>
 )}
 </div>
-</form>
+
+<button
+type="button"
+data-testid="admin-sync-btn"
+disabled={syncBusy || !syncReady}
+onClick={handleRemoteSync}
+className="min-h-[48px] shrink-0 rounded-xl border-2 border-[#38BDF8] bg-[#0F2F42] px-6 text-sm font-black text-[#F3E8DC] transition-transform active:scale-95 disabled:opacity-45"
+>
+{syncBusy ? t.adminSyncRunning : t.adminSyncBtn}
+</button>
+</div>
 
 <form
 onSubmit={handleAddCard}
