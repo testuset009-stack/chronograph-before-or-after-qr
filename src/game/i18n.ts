@@ -116,6 +116,8 @@ lookAtTv: string;
 pickSlotOnTv: string;
 resultsOnTv: string;
 summaryBtn: string;
+speedBonusTag: string;
+duelLeadLabel: string;
 }
 
 const UK: CopyDict = {
@@ -231,7 +233,9 @@ packCustom: 'Тільки власні',
 lookAtTv: 'Дивіться на екран ТВ',
 pickSlotOnTv: 'Оберіть номер слоту на ТВ',
 resultsOnTv: 'Результат на екрані ТВ',
-summaryBtn: 'Підсумки'
+summaryBtn: 'Підсумки',
+speedBonusTag: 'Швидкість',
+duelLeadLabel: 'Швидше на'
 };
 
 const EN: CopyDict = {
@@ -347,7 +351,9 @@ packCustom: 'Custom Only',
 lookAtTv: 'Look at the TV screen',
 pickSlotOnTv: 'Pick the slot number from the TV',
 resultsOnTv: 'Check the TV screen',
-summaryBtn: 'Summary'
+summaryBtn: 'Summary',
+speedBonusTag: 'Speed',
+duelLeadLabel: 'Faster by'
 };
 
 export function getCopy(lang: Language): CopyDict {

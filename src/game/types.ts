@@ -81,6 +81,7 @@ streak: number;
 bestStreak: number;
 selectedSlot: number | null;
 lockedIn: boolean;
+answeredAt: number | null;
 readyNext: boolean;
 }
 
@@ -108,6 +109,9 @@ timedOut: boolean;
 basePoints: number;
 streakBonus: number;
 precisionBonus: number;
+speedBonus: number;
+speedDiffSec: number;
+answerTimeMs: number | null;
 totalPoints: number;
 }
 
@@ -164,6 +168,7 @@ cardsPlayed: number;
 targetCards: number;
 overtimeStage: OvertimeStage;
 turnSecondsLeft: number;
+turnStartedAt: number;
 streak: number;
 roundBank: number;
 usedIds: string[];

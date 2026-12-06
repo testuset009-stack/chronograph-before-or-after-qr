@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
 applyArcadeAction,
+calcDuelSpeedBonus,
 calcPrecisionBonus,
 createInitialArcadeState,
 drawNextCard,
@@ -688,4 +689,179 @@ assert.equal(o1?.totalPoints, 100);
 assert.equal(o2?.isCorrect, false);
 assert.equal(o2?.timedOut, true);
 assert.equal(o2?.totalPoints, 0);
+});
+
+test('duel speed bonus follows fibonacci per full second and ignores < 1s', () => {
+assert.deepEqual(calcDuelSpeedBonus(0), { diffSec: 0, bonus: 0 });
+assert.deepEqual(calcDuelSpeedBonus(999), { diffSec: 0, bonus: 0 });
+assert.deepEqual(calcDuelSpeedBonus(1000), { diffSec: 1, bonus: 1 });
+assert.deepEqual(calcDuelSpeedBonus(1999), { diffSec: 1, bonus: 1 });
+assert.deepEqual(calcDuelSpeedBonus(2000), { diffSec: 2, bonus: 2 });
+assert.deepEqual(calcDuelSpeedBonus(3500), { diffSec: 3, bonus: 3 });
+assert.deepEqual(calcDuelSpeedBonus(4100), { diffSec: 4, bonus: 5 });
+assert.deepEqual(calcDuelSpeedBonus(5800), { diffSec: 5, bonus: 8 });
+assert.deepEqual(calcDuelSpeedBonus(6000), { diffSec: 6, bonus: 13 });
+assert.deepEqual(calcDuelSpeedBonus(7200), { diffSec: 7, bonus: 21 });
+assert.deepEqual(calcDuelSpeedBonus(8000), { diffSec: 8, bonus: 34 });
+assert.deepEqual(calcDuelSpeedBonus(9000), { diffSec: 9, bonus: 55 });
+assert.deepEqual(calcDuelSpeedBonus(20000), { diffSec: 20, bonus: 55 });
+});
+
+test('duel awards fibonacci speed bonus only to faster correct player on >= 1s lead', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p1',
+name: 'Тарас',
+seenIds: [],
+now: 1000
+});
+s = applyArcadeAction(s, {
+type: 'join_duel',
+playerId: 'p2',
+name: 'Остап',
+seenIds: [],
+now: 2000
+});
+
+// round 1: both right, p1 faster by 4.3s -> p1 gets +5 fib bonus
+s = {
+...s,
+timeline: [{ event: makeEvent('a1', 1950), isAnchor: true }],
+currentCard: makeEvent('c1', 2005),
+phase: 'PLACING',
+turnStartedAt: 2000
+};
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 3500
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 4000
+});
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p2',
+slot: 1,
+now: 8000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p2',
+now: 8300
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 10500
+});
+let o1 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p1');
+let o2 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p2');
+assert.equal(o1?.speedDiffSec, 4);
+assert.equal(o1?.speedBonus, 5);
+assert.equal(o1?.totalPoints, 105);
+assert.equal(o1?.answerTimeMs, 2000);
+assert.equal(o2?.speedBonus, 0);
+assert.equal(o2?.totalPoints, 100);
+assert.equal(o2?.answerTimeMs, 6300);
+
+// round 2: p1 faster by 5.2s but WRONG, p2 slower and RIGHT -> no speed bonus
+s = applyArcadeAction(s, {
+type: 'duel_next_card',
+seenIds: [],
+now: 15000
+});
+s = {
+...s,
+timeline: [{ event: makeEvent('a2', 1950), isAnchor: true }],
+currentCard: makeEvent('c2', 2010),
+phase: 'PLACING',
+turnStartedAt: 15000
+};
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 0,
+now: 16000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 16200
+});
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p2',
+slot: 1,
+now: 21000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p2',
+now: 21400
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 23600
+});
+o1 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p1');
+o2 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p2');
+assert.equal(o1?.isCorrect, false);
+assert.equal(o1?.speedBonus, 0);
+assert.equal(o1?.totalPoints, 0);
+assert.equal(o2?.isCorrect, true);
+assert.equal(o2?.speedBonus, 0);
+assert.equal(o2?.totalPoints, 120);
+
+// round 3: p1 locks early, p2 picks slot unconfirmed until timer hits 0 (+5.1s gap)
+s = applyArcadeAction(s, {
+type: 'duel_next_card',
+seenIds: [],
+now: 30000
+});
+s = {
+...s,
+timeline: [{ event: makeEvent('a3', 1950), isAnchor: true }],
+currentCard: makeEvent('c3', 2015),
+phase: 'PLACING',
+turnStartedAt: 30000,
+turnSecondsLeft: 1
+};
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 31000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 31500
+});
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p2',
+slot: 1,
+now: 35000
+});
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 36600,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 38800
+});
+o1 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p1');
+o2 = s.duelReveal?.outcomes.find((o) => o.playerId === 'p2');
+assert.equal(o1?.speedDiffSec, 5);
+assert.equal(o1?.speedBonus, 8);
+assert.equal(o1?.totalPoints, 108);
+assert.equal(o2?.speedBonus, 0);
+assert.equal(o2?.isCorrect, true);
 });

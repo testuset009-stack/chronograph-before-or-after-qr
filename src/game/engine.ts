@@ -21,6 +21,11 @@ export const DUEL_OVERTIME_STEP = 5;
 export const DUEL_MAX_TIMELINE = 6;
 export const MAX_LEADERBOARD = 15;
 export const DEFAULT_TURN_TIMER_SEC = 25;
+// fibonacci speed bonus per full second gap
+// capped at 55 so speed stays a small live bonus
+export const DUEL_SPEED_FIB = [
+1, 2, 3, 5, 8, 13, 21, 34, 55
+];
 export const PLAYER_COLORS: [string, string] = [
 '#A855F7',
 '#38BDF8'
@@ -101,6 +106,22 @@ return { gapYears: gap, bonus: 0 };
 }
 const bonus = Math.round(75 - gap * 4.2);
 return { gapYears: gap, bonus: Math.max(12, bonus) };
+}
+
+// compute fibonacci speed bonus for duel answer gap
+// ignores sub-second gaps and caps at 55 points
+export function calcDuelSpeedBonus(
+diffMs: number
+): { diffSec: number; bonus: number } {
+const diffSec = Math.floor(Math.max(0, diffMs) / 1000);
+if (diffSec < 1) {
+return { diffSec: 0, bonus: 0 };
+}
+const idx = Math.min(diffSec - 1, DUEL_SPEED_FIB.length - 1);
+return {
+diffSec,
+bonus: DUEL_SPEED_FIB[idx]
+};
 }
 
 // build slot year bounds and precision bonus for each slot
@@ -378,6 +399,7 @@ cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: DEFAULT_TURN_TIMER_SEC,
+turnStartedAt: now,
 streak: 0,
 roundBank: 0,
 usedIds: [],
@@ -527,6 +549,7 @@ cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: base.settings.turnTimerSec,
+turnStartedAt: action.now,
 streak: 0,
 roundBank: 0,
 usedIds: [],
@@ -575,6 +598,7 @@ streak: 0,
 bestStreak: 0,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 };
 return withSound(
@@ -591,6 +615,7 @@ cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: base.settings.turnTimerSec,
+turnStartedAt: action.now,
 streak: 0,
 roundBank: 0,
 usedIds: firstCard.usedIds,
@@ -621,6 +646,7 @@ streak: 0,
 bestStreak: 0,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 };
 return withSound(
@@ -669,6 +695,7 @@ streak: 0,
 bestStreak: 0,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 };
 const anchor = drawNextCard(
@@ -692,7 +719,10 @@ return withSound(
 status: 'PLAYING',
 mode: 'duel',
 phase: 'PLACING',
-players: [base.players[0], p2],
+players: [
+{ ...base.players[0], answeredAt: null },
+p2
+],
 timeline: initTimeline,
 currentCard: firstCard.card,
 lastResolvedCard: anchor.card,
@@ -700,6 +730,7 @@ cardsPlayed: 0,
 targetCards: DUEL_BASE_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: base.settings.turnTimerSec,
+turnStartedAt: action.now,
 usedIds: firstCard.usedIds,
 duelReveal: null,
 winnerSlot: null,
@@ -796,7 +827,13 @@ if (me.selectedSlot === null) return prev;
 
 if (base.mode === 'solo') {
 const players = base.players.map((p, i) =>
-i === idx ? { ...p, lockedIn: true } : p
+i === idx
+? {
+...p,
+lockedIn: true,
+answeredAt: p.answeredAt ?? action.now
+}
+: p
 );
 return withSound(
 {
@@ -808,9 +845,16 @@ players
 );
 }
 
-// duel mode locks this player and reveals once both lock in
+// lock duel player with timestamp once
+// reveal starts as soon as both players lock in
 const players = base.players.map((p, i) =>
-i === idx ? { ...p, lockedIn: true } : p
+i === idx
+? {
+...p,
+lockedIn: true,
+answeredAt: p.answeredAt ?? action.now
+}
+: p
 );
 const bothLocked =
 players.length === 2 &&
@@ -875,7 +919,8 @@ hits: p.hits + 1,
 streak: p.streak + 1,
 bestStreak: Math.max(p.bestStreak, p.streak + 1),
 selectedSlot: null,
-lockedIn: false
+lockedIn: false,
+answeredAt: null
 };
 
 return withSound(
@@ -913,7 +958,8 @@ const nextPlayer: ArcadePlayer = {
 misses: p.misses + 1,
 streak: 0,
 selectedSlot: null,
-lockedIn: false
+lockedIn: false,
+answeredAt: null
 };
 
 return withSound(
@@ -944,11 +990,39 @@ burnedPoints: burned
 );
 }
 
-// synchronous duel evaluates both players simultaneously
-// player who never locked in before timer gets timedOut miss
+// evaluate both duel players at once
+// faster correct player gets fibonacci bonus for full-sec lead
 const outcomes: DuelPlayerOutcome[] = [];
 let anyCorrect = false;
 let anyTimedOut = false;
+
+const p0 = base.players[0];
+const p1 = base.players[1];
+const bothAnswered = Boolean(
+p0 &&
+p1 &&
+p0.lockedIn &&
+p0.selectedSlot !== null &&
+p0.answeredAt !== null &&
+p1.lockedIn &&
+p1.selectedSlot !== null &&
+p1.answeredAt !== null
+);
+
+let fasterId: string | null = null;
+let leadDiffSec = 0;
+let leadBonus = 0;
+if (bothAnswered && p0 && p1) {
+const t0 = p0.answeredAt as number;
+const t1 = p1.answeredAt as number;
+const gap = calcDuelSpeedBonus(Math.abs(t0 - t1));
+if (gap.bonus > 0 && t0 !== t1) {
+fasterId = t0 < t1 ? p0.playerId : p1.playerId;
+leadDiffSec = gap.diffSec;
+leadBonus = gap.bonus;
+}
+}
+
 const nextPlayers = base.players.map((p) => {
 const didAnswer = p.lockedIn && p.selectedSlot !== null;
 if (!didAnswer) {
@@ -963,6 +1037,9 @@ timedOut: true,
 basePoints: 0,
 streakBonus: 0,
 precisionBonus: 0,
+speedBonus: 0,
+speedDiffSec: 0,
+answerTimeMs: null,
 totalPoints: 0
 });
 return {
@@ -971,6 +1048,7 @@ misses: p.misses + 1,
 streak: 0,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 };
 }
@@ -982,7 +1060,15 @@ const b = bounds[slot];
 const basePts = ok ? 100 : 0;
 const streakBonus = ok ? Math.min(80, p.streak * 20) : 0;
 const precBonus = ok ? b?.precisionBonus ?? 0 : 0;
-const total = basePts + streakBonus + precBonus;
+const isFaster = fasterId === p.playerId;
+const speedBonus = ok && isFaster ? leadBonus : 0;
+const speedDiffSec = ok && isFaster ? leadDiffSec : 0;
+const answerTimeMs =
+p.answeredAt !== null
+? Math.max(0, p.answeredAt - base.turnStartedAt)
+: null;
+const total =
+basePts + streakBonus + precBonus + speedBonus;
 outcomes.push({
 playerId: p.playerId,
 name: p.name,
@@ -993,6 +1079,9 @@ timedOut: false,
 basePoints: basePts,
 streakBonus,
 precisionBonus: precBonus,
+speedBonus,
+speedDiffSec,
+answerTimeMs,
 totalPoints: total
 });
 const nextStreak = ok ? p.streak + 1 : 0;
@@ -1004,6 +1093,7 @@ misses: ok ? p.misses : p.misses + 1,
 streak: nextStreak,
 bestStreak: Math.max(p.bestStreak, nextStreak),
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 };
 });
@@ -1051,7 +1141,8 @@ const bankedPlayer: ArcadePlayer = {
 ...p,
 score: p.score + base.roundBank,
 selectedSlot: null,
-lockedIn: false
+lockedIn: false,
+answeredAt: null
 };
 
 const afterBank: ArcadeState = {
@@ -1086,6 +1177,7 @@ timeline: nextTimeline,
 currentCard: draw.card,
 usedIds: draw.usedIds,
 turnSecondsLeft: afterBank.settings.turnTimerSec,
+turnStartedAt: action.now,
 soloReveal: null
 },
 'bank'
@@ -1135,6 +1227,7 @@ timeline: nextTimeline,
 currentCard: draw.card,
 usedIds: draw.usedIds,
 turnSecondsLeft: base.settings.turnTimerSec,
+turnStartedAt: action.now,
 soloReveal: null
 },
 'slot'
@@ -1184,6 +1277,7 @@ players: players.map((p) => ({
 ...p,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 })),
 winnerSlot: p0.score > p1.score ? 0 : 1,
@@ -1231,6 +1325,7 @@ players: players.map((p) => ({
 ...p,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 })),
 timeline: nextTimeline,
@@ -1239,6 +1334,7 @@ usedIds: draw.usedIds,
 targetCards: nextTarget,
 overtimeStage: nextOvertime,
 turnSecondsLeft: base.settings.turnTimerSec,
+turnStartedAt: action.now,
 duelReveal: null
 },
 'start'
@@ -1357,7 +1453,8 @@ const nextPlayer: ArcadePlayer = {
 misses: p.misses + 1,
 streak: 0,
 selectedSlot: null,
-lockedIn: false
+lockedIn: false,
+answeredAt: null
 };
 return withSound(
 {
@@ -1389,13 +1486,19 @@ burnedPoints: burned
 }
 
 // duel timeout: auto-lock any player who picked a slot
-// only players with null slot are marked timed out
+// stamps expiry time so earlier lock still gets speed bonus
 const anyPicked = base.players.some(
 (p) => p.selectedSlot !== null
 );
 if (anyPicked) {
 const autoLocked = base.players.map((p) =>
-p.selectedSlot !== null ? { ...p, lockedIn: true } : p
+p.selectedSlot !== null
+? {
+...p,
+lockedIn: true,
+answeredAt: p.answeredAt ?? action.now
+}
+: p
 );
 const allPicked = autoLocked.every((p) => p.lockedIn);
 return withSound(
@@ -1420,6 +1523,9 @@ timedOut: true,
 basePoints: 0,
 streakBonus: 0,
 precisionBonus: 0,
+speedBonus: 0,
+speedDiffSec: 0,
+answerTimeMs: null,
 totalPoints: 0
 })
 );
@@ -1429,6 +1535,7 @@ misses: p.misses + 1,
 streak: 0,
 selectedSlot: null,
 lockedIn: false,
+answeredAt: null,
 readyNext: false
 }));
 const nextTimeline = insertIntoTimeline(

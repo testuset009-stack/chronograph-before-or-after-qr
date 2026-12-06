@@ -2,7 +2,10 @@
 // shows top-15 leaderboard, 2 live qr codes, solo/duel play, and afk modal
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getCopy } from '../game/i18n';
-import { SOLO_LADDER_TOTALS } from '../game/engine';
+import {
+calcDuelSpeedBonus,
+SOLO_LADDER_TOTALS
+} from '../game/engine';
 import { ArcadeState } from '../game/types';
 import { chronoSound } from '../utils/sound';
 import { AfkOverlay } from './AfkOverlay';
@@ -64,6 +67,60 @@ kind: 'none' | 'win' | 'jackpot' | 'loss' | 'timeup';
 const [stageBox, setStageBox] = useState(() =>
 getInitialBox(topOffsetPx)
 );
+const roundPerfRef = useRef({
+turnStartedAt: state.turnStartedAt,
+perfStart: typeof performance !== 'undefined' ? performance.now() : 0
+});
+const firstLockPerfRef = useRef({
+key: '',
+perfAt: 0
+});
+const [nowPerf, setNowPerf] = useState(() =>
+typeof performance !== 'undefined' ? performance.now() : 0
+);
+
+// tick live duel stopwatch and first-lock gap smoothly
+// uses performance.now so browser/server clock drift never shows
+const duelPlacing =
+state.status === 'PLAYING' &&
+state.mode === 'duel' &&
+state.phase === 'PLACING';
+
+const firstLockedPlayer = useMemo(() => {
+if (!duelPlacing) return null;
+const locked = state.players.filter(
+(p) => p.lockedIn && p.answeredAt !== null
+);
+if (locked.length !== 1) return null;
+return locked[0];
+}, [duelPlacing, state.players]);
+
+useEffect(() => {
+if (!duelPlacing) {
+firstLockPerfRef.current = { key: '', perfAt: 0 };
+return;
+}
+const pNow = performance.now();
+if (roundPerfRef.current.turnStartedAt !== state.turnStartedAt) {
+roundPerfRef.current = {
+turnStartedAt: state.turnStartedAt,
+perfStart: pNow
+};
+}
+if (firstLockedPlayer) {
+const key = `${state.turnStartedAt}:${firstLockedPlayer.playerId}`;
+if (firstLockPerfRef.current.key !== key) {
+firstLockPerfRef.current = { key, perfAt: pNow };
+}
+} else {
+firstLockPerfRef.current = { key: '', perfAt: 0 };
+}
+setNowPerf(pNow);
+const id = window.setInterval(() => {
+setNowPerf(performance.now());
+}, 100);
+return () => window.clearInterval(id);
+}, [duelPlacing, state.turnStartedAt, firstLockedPlayer]);
 
 // keep 16:9 cabinet stage fitted inside tv screen or debug pane
 useEffect(() => {
@@ -607,7 +664,32 @@ reached
 </div>
 ) : (
 <div className="grid grid-cols-2 gap-6">
-{state.players.map((p) => (
+{state.players.map((p) => {
+const serverAnsSec =
+p.lockedIn && p.answeredAt !== null
+? (
+Math.max(0, p.answeredAt - state.turnStartedAt) /
+1000
+).toFixed(1)
+: null;
+const liveRoundSec = Math.min(
+state.settings.turnTimerSec,
+Math.max(
+0,
+(nowPerf - roundPerfRef.current.perfStart) / 1000
+)
+).toFixed(1);
+const isLeading =
+duelPlacing &&
+firstLockedPlayer?.playerId === p.playerId &&
+firstLockPerfRef.current.perfAt > 0;
+const liveLead = isLeading
+? calcDuelSpeedBonus(
+Math.max(0, nowPerf - firstLockPerfRef.current.perfAt)
+)
+: { diffSec: 0, bonus: 0 };
+
+return (
 <div
 key={p.playerId}
 className="flex items-center justify-between rounded-2xl border-2 bg-[#1B110C]/92 px-8 py-4"
@@ -625,17 +707,34 @@ PLAYER {p.slot + 1}
 </div>
 </div>
 
-<div className="flex items-center gap-6">
+<div className="flex items-center gap-5">
 {state.phase === 'PLACING' && (
+<div className="flex flex-col items-end">
 <span
-className={`font-mono text-xl font-bold ${
+className={`font-mono text-xl font-bold tabular-nums ${
 p.lockedIn
 ? 'text-[#5EEAD4]'
 : 'text-[#B6947E]'
 }`}
 >
-{p.lockedIn ? `${t.lockedIn} ✓` : t.choosing}
+{p.lockedIn
+? `${t.lockedIn} ✓${
+serverAnsSec !== null
+? ` · ${serverAnsSec}${t.afkSecondsUnit}`
+: ''
+}`
+: `${t.choosing} ${liveRoundSec}${t.afkSecondsUnit}`}
 </span>
+{isLeading && liveLead.diffSec >= 1 && (
+<span
+data-testid="tv-duel-live-lead"
+className="mt-0.5 font-mono text-base font-black text-[#E3A074] tabular-nums"
+>
+⚡ {t.duelLeadLabel} {liveLead.diffSec}
+{t.afkSecondsUnit} (+{liveLead.bonus})
+</span>
+)}
+</div>
 )}
 <div
 className="font-mono text-5xl font-black tabular-nums"
@@ -645,7 +744,8 @@ style={{ color: p.color }}
 </div>
 </div>
 </div>
-))}
+);
+})}
 </div>
 )}
 
@@ -735,7 +835,8 @@ state.soloReveal.burnedPoints > 0
 {state.duelReveal.outcomes.map((o) => (
 <div
 key={o.playerId}
-className="rounded-xl border-2 px-5 py-2.5"
+data-testid={`duel-outcome-${o.playerId}`}
+className="min-w-[170px] rounded-xl border-2 px-5 py-2.5"
 style={{
 borderColor: o.color,
 backgroundColor: o.isCorrect
@@ -743,17 +844,26 @@ backgroundColor: o.isCorrect
 : 'rgba(59,20,28,0.85)'
 }}
 >
-<div
+<div className="flex items-baseline justify-between gap-3">
+<span
 className="text-base font-bold"
 style={{ color: o.color }}
 >
 {o.name}
+</span>
+{o.answerTimeMs !== null && !o.timedOut && (
+<span className="font-mono text-xs font-bold text-[#B6947E] tabular-nums">
+{(o.answerTimeMs / 1000).toFixed(1)}
+{t.afkSecondsUnit}
+</span>
+)}
 </div>
 {o.timedOut ? (
 <div className="mt-1.5">
 <NoAnswerStamp lang={lang} size="sm" />
 </div>
 ) : (
+<>
 <div
 className={`font-mono text-3xl font-black tabular-nums ${
 o.isCorrect ? 'text-[#5EEAD4]' : 'text-rose-300'
@@ -761,6 +871,33 @@ o.isCorrect ? 'text-[#5EEAD4]' : 'text-rose-300'
 >
 {o.isCorrect ? `+${o.totalPoints}` : '+0'}
 </div>
+{o.isCorrect &&
+(o.speedBonus > 0 ||
+o.precisionBonus > 0 ||
+o.streakBonus > 0) && (
+<div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-xs font-bold tabular-nums">
+{o.speedBonus > 0 && (
+<span
+data-testid="duel-speed-bonus"
+className="text-[#E3A074]"
+>
+⚡ +{o.speedBonus} ({o.speedDiffSec}
+{t.afkSecondsUnit})
+</span>
+)}
+{o.precisionBonus > 0 && (
+<span className="text-[#5EEAD4]">
++{o.precisionBonus} {t.narrowGapHint}
+</span>
+)}
+{o.streakBonus > 0 && (
+<span className="text-[#C084FC]">
++{o.streakBonus} {t.streakCol}
+</span>
+)}
+</div>
+)}
+</>
 )}
 </div>
 ))}
