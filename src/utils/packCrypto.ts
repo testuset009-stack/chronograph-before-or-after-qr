@@ -1,5 +1,5 @@
 // aes-256-gcm sealed pack format for remote card sync
-// keeps hosted .cfpx files unreadable if opened by direct link
+// supports standalone named packs and built-in pack updates
 import crypto from 'crypto';
 import {
 ALL_CARD_CATEGORIES,
@@ -8,7 +8,30 @@ ChronoEvent
 } from '../game/types';
 
 export const PACK_MAGIC = 'CFPX1';
-const VALID_CATS = new Set<string>(ALL_CARD_CATEGORIES);
+const BUILTIN_CATS = new Set<string>(ALL_CARD_CATEGORIES);
+
+export interface SealedPackMeta {
+packId?: string;
+packTitle?: string;
+}
+
+export interface UnsealedPackResult {
+packId: string;
+packTitle: string;
+cards: ChronoEvent[];
+}
+
+// clean pack slug to safe lowercase identifier
+// keeps pack ids consistent between filenames and multiselect
+export function cleanPackSlug(raw: string): string {
+return raw
+.trim()
+.toLowerCase()
+.replace(/\.cfpx$/i, '')
+.replace(/[^a-z0-9_-]+/g, '-')
+.replace(/^-+|-+$/g, '')
+.slice(0, 40);
+}
 
 // derive 32-byte key from shared passphrase and random salt
 // uses scrypt so short keys stay hard to brute-force offline
@@ -26,7 +49,8 @@ salt,
 // check and clean raw parsed cards from json or sealed pack
 // skips broken rows and clamps fields to safe arcade limits
 export function validateCardList(
-raw: unknown
+raw: unknown,
+defaultCategory?: string
 ): ChronoEvent[] {
 const list = Array.isArray(raw)
 ? raw
@@ -37,6 +61,10 @@ Array.isArray((raw as { cards?: unknown }).cards)
 : null;
 if (!list) return [];
 
+const fallbackCat =
+defaultCategory && cleanPackSlug(defaultCategory)
+? cleanPackSlug(defaultCategory)
+: 'custom';
 const seen = new Set<string>();
 const out: ChronoEvent[] = [];
 
@@ -86,11 +114,12 @@ typeof rec.fact_en === 'string' && rec.fact_en.trim()
 
 const rawCat =
 typeof rec.category === 'string'
-? rec.category.trim()
+? cleanPackSlug(rec.category)
 : '';
-const category: CardCategory = VALID_CATS.has(rawCat)
-? (rawCat as CardCategory)
-: 'custom';
+const category: CardCategory =
+defaultCategory && !BUILTIN_CATS.has(fallbackCat)
+? fallbackCat
+: rawCat || fallbackCat;
 
 seen.add(id);
 out.push({
@@ -108,17 +137,22 @@ isCustom: true
 return out;
 }
 
-// encrypt card list into compact authenticated .cfpx string
+// encrypt card list and optional pack metadata into .cfpx
 // binds header magic as aad so tampering fails immediately
 export function sealCardPack(
 cards: ChronoEvent[],
-passphrase: string
+passphrase: string,
+meta?: SealedPackMeta
 ): string {
 const keyStr = passphrase.trim();
 if (keyStr.length < 6) {
 throw new Error('Passphrase must be at least 6 characters');
 }
-const clean = validateCardList(cards);
+const slug = meta?.packId ? cleanPackSlug(meta.packId) : '';
+const title = meta?.packTitle
+? meta.packTitle.trim().slice(0, 80)
+: '';
+const clean = validateCardList(cards, slug || undefined);
 if (clean.length === 0) {
 throw new Error('No valid cards to seal');
 }
@@ -129,7 +163,14 @@ const key = derivePackKey(keyStr, salt);
 const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
 cipher.setAAD(Buffer.from(PACK_MAGIC, 'utf8'));
 
-const body = JSON.stringify({ v: 1, cards: clean });
+const payload: Record<string, unknown> = {
+v: 2,
+cards: clean
+};
+if (slug) payload.packId = slug;
+if (title) payload.packTitle = title;
+
+const body = JSON.stringify(payload);
 const enc = Buffer.concat([
 cipher.update(body, 'utf8'),
 cipher.final()
@@ -145,12 +186,13 @@ enc.toString('base64url')
 ].join('.');
 }
 
-// verify and decrypt .cfpx pack fetched from owner website
-// throws clear error on wrong key, bad format, or tampering
-export function unsealCardPack(
+// verify and decrypt .cfpx pack returning metadata and cards
+// derives fallback pack id/title from filename when omitted
+export function unsealCardPackWithMeta(
 rawEnvelope: string,
-passphrase: string
-): ChronoEvent[] {
+passphrase: string,
+fallbackSlug = ''
+): UnsealedPackResult {
 const keyStr = passphrase.trim();
 if (!keyStr) {
 throw new Error('Pack sync key is missing');
@@ -201,9 +243,38 @@ parsed = JSON.parse(plain);
 throw new Error('Decrypted pack is not valid JSON');
 }
 
-const cards = validateCardList(parsed);
+const rec =
+parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+? (parsed as Record<string, unknown>)
+: null;
+const rawPackId =
+typeof rec?.packId === 'string'
+? cleanPackSlug(rec.packId)
+: '';
+const packId =
+rawPackId || cleanPackSlug(fallbackSlug) || 'custom';
+const rawTitle =
+typeof rec?.packTitle === 'string'
+? rec.packTitle.trim().slice(0, 80)
+: '';
+const packTitle = rawTitle || packId;
+
+const cards = validateCardList(parsed, packId).map((c) => ({
+...c,
+syncedFromPack: packId
+}));
 if (cards.length === 0) {
 throw new Error('Pack contains no valid cards');
 }
-return cards;
+
+return { packId, packTitle, cards };
+}
+
+// simple wrapper returning only cards array for callers/tests
+// preserves backwards compatibility with single-pack flows
+export function unsealCardPack(
+rawEnvelope: string,
+passphrase: string
+): ChronoEvent[] {
+return unsealCardPackWithMeta(rawEnvelope, passphrase).cards;
 }

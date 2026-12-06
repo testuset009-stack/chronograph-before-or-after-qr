@@ -76,17 +76,25 @@ const packCounts = useMemo(() => {
 const byId = new Map<string, CardCategory>();
 for (const c of BUILTIN_EVENTS) byId.set(c.id, c.category);
 for (const c of state.customCards) byId.set(c.id, c.category);
-const counts: Record<CardCategory, number> = {
+const counts: Record<string, number> = {
 dnipro: 0,
 beer: 0,
 inventions_facts: 0,
 custom: 0
 };
+for (const p of state.remotePacks || []) {
+counts[p.id] = 0;
+}
 for (const cat of byId.values()) {
 counts[cat] = (counts[cat] || 0) + 1;
 }
 return counts;
-}, [state.customCards]);
+}, [state.customCards, state.remotePacks]);
+
+const manualCards = useMemo(
+() => state.customCards.filter((c) => !c.syncedFromPack),
+[state.customCards]
+);
 
 useEffect(() => {
 fetch('/api/admin/status')
@@ -282,9 +290,15 @@ ok: false,
 text: data.error || 'Не вдалося синхронізувати'
 });
 } else {
+const packWord =
+data.packsCount === 1
+? 'пакет'
+: data.packsCount >= 2 && data.packsCount <= 4
+? 'пакети'
+: 'пакетів';
 setSyncMsg({
 ok: true,
-text: `Готово: +${data.added} нових, оновлено ${data.updated}`
+text: `Синхронізовано ${data.packsCount} ${packWord}: +${data.added} нових, оновлено ${data.updated}`
 });
 }
 } catch {
@@ -320,11 +334,20 @@ setNextPin('');
 setPinMsg(t.adminSavedOk);
 }
 
-const packOptions: { id: CardCategory; label: string }[] = [
+const packOptions: {
+id: CardCategory;
+label: string;
+isRemote?: boolean;
+}[] = [
 { id: 'dnipro', label: t.packPop },
 { id: 'beer', label: t.packHistory },
 { id: 'inventions_facts', label: t.packScience },
-{ id: 'custom', label: t.packCustom }
+{ id: 'custom', label: t.packCustom },
+...(state.remotePacks || []).map((p) => ({
+id: p.id,
+label: p.title,
+isRemote: true
+}))
 ];
 
 // PIN SETUP OR LOGIN GATE
@@ -538,14 +561,19 @@ checked
 : 'border-[#C87544]/35 bg-[#110906] text-[#B6947E]'
 }`}
 >
-<span className="flex items-center gap-2.5">
+<span className="flex min-w-0 items-center gap-2.5">
 <input
 type="checkbox"
 checked={checked}
 onChange={() => togglePack(opt.id)}
-className="h-5 w-5 accent-[#2DD4BF]"
+className="h-5 w-5 shrink-0 accent-[#2DD4BF]"
 />
-<span>{opt.label}</span>
+<span className="truncate">{opt.label}</span>
+{opt.isRemote && (
+<span className="shrink-0 rounded bg-[#0F2F42] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#7DD3FC]">
+sync
+</span>
+)}
 </span>
 <span className="font-mono text-xs font-black text-[#E3A074] tabular-nums">
 {count}
@@ -829,6 +857,25 @@ className="min-h-[48px] shrink-0 rounded-xl border-2 border-[#38BDF8] bg-[#0F2F4
 >
 {syncBusy ? t.adminSyncRunning : t.adminSyncBtn}
 </button>
+
+{(state.remotePacks || []).length > 0 && (
+<div
+data-testid="admin-synced-packs-list"
+className="flex w-full flex-wrap gap-2 border-t border-[#38BDF8]/25 pt-3"
+>
+{state.remotePacks.map((p) => (
+<span
+key={p.id}
+className="inline-flex items-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#0D141C] px-3 py-1 text-xs font-bold text-[#F3E8DC]"
+>
+<span>{p.title}</span>
+<span className="font-mono text-[#7DD3FC] tabular-nums">
+{packCounts[p.id] ?? p.cardCount}
+</span>
+</span>
+))}
+</div>
+)}
 </div>
 
 <form
@@ -884,7 +931,7 @@ className="min-h-[44px] rounded-xl border border-[#C87544] bg-[#361D12] px-4 tex
 </div>
 
 <div className="space-y-2">
-{state.customCards.map((c) => (
+{manualCards.map((c) => (
 <div
 key={c.id}
 className="flex items-center justify-between rounded-xl border border-[#C87544]/30 bg-[#140B08] px-4 py-2 text-sm"

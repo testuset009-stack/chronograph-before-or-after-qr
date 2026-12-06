@@ -22,14 +22,16 @@ ALL_CARD_CATEGORIES,
 ArcadeMode,
 ArcadeState,
 CardCategory,
-EngineAction
+ChronoEvent,
+EngineAction,
+RemotePackMeta
 } from './src/game/types';
 import {
 readJsonSafe,
 resolveDataDir,
 writeJsonAtomic
 } from './src/utils/atomicStore';
-import { unsealCardPack } from './src/utils/packCrypto';
+import { unsealCardPackWithMeta } from './src/utils/packCrypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,10 +69,13 @@ loadLocalEnvFile(path.join(__dirname, '.env'));
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-// public github repository hosting encrypted .cfpx card packs
-// direct link only exposes ciphertext unreadable without key
-const DEFAULT_SYNC_PACK_URL =
-'https://raw.githubusercontent.com/testuset009-stack/chronograph-packs/main/packs/chronograph.cfpx';
+// public github repository hosting encrypted packs/*.cfpx files
+// direct links only expose ciphertext unreadable without key
+const DEFAULT_PACKS_REPO =
+'testuset009-stack/chronograph-packs';
+const DEFAULT_PACKS_BRANCH = 'main';
+const DEFAULT_PACKS_DIR = 'packs';
+const MAX_REMOTE_PACKS = 30;
 
 // android tv apk passes private files dir via CHRONO_DATA_DIR
 // local dev falls back cleanly to ./data folder
@@ -238,17 +243,23 @@ return Array.from(new Set(all));
 // migrate legacy single pack setting into multi-select array
 // keeps older arcade-state.json files working after upgrade
 function migrateEnabledPacks(
-rawSettings: Record<string, unknown> | undefined
+rawSettings: Record<string, unknown> | undefined,
+remotePackIds: string[] = []
 ): CardCategory[] {
-if (!rawSettings) return [...ALL_CARD_CATEGORIES];
+if (!rawSettings) {
+return [...ALL_CARD_CATEGORIES, ...remotePackIds];
+}
 if (Array.isArray(rawSettings.enabledPacks)) {
-return cleanEnabledPacks(rawSettings.enabledPacks);
+return cleanEnabledPacks(
+rawSettings.enabledPacks,
+remotePackIds
+);
 }
 const legacy = rawSettings.pack;
 if (typeof legacy === 'string' && legacy !== 'all') {
-return cleanEnabledPacks([legacy]);
+return cleanEnabledPacks([legacy], remotePackIds);
 }
-return [...ALL_CARD_CATEGORIES];
+return [...ALL_CARD_CATEGORIES, ...remotePackIds];
 }
 
 // load persisted top-15 leaderboard, custom cards, and settings
@@ -265,6 +276,15 @@ if (raw && typeof raw === 'object') {
 const rawSettings = raw.settings as
 | Record<string, unknown>
 | undefined;
+const remotePacks: RemotePackMeta[] = Array.isArray(
+raw.remotePacks
+)
+? raw.remotePacks.filter(
+(p): p is RemotePackMeta =>
+Boolean(p && typeof p.id === 'string' && p.id)
+)
+: [];
+const remoteIds = remotePacks.map((p) => p.id);
 return {
 ...fresh,
 leaderboard: Array.isArray(raw.leaderboard)
@@ -273,11 +293,12 @@ leaderboard: Array.isArray(raw.leaderboard)
 customCards: Array.isArray(raw.customCards)
 ? raw.customCards
 : [],
+remotePacks,
 settings: {
 ...fresh.settings,
 ...(raw.settings || {}),
 lang: 'uk',
-enabledPacks: migrateEnabledPacks(rawSettings),
+enabledPacks: migrateEnabledPacks(rawSettings, remoteIds),
 syncPackUrl:
 typeof rawSettings?.syncPackUrl === 'string'
 ? rawSettings.syncPackUrl.trim()
@@ -403,6 +424,7 @@ function saveArcadeState(state: ArcadeState): void {
 const persist = {
 leaderboard: state.leaderboard,
 customCards: state.customCards,
+remotePacks: state.remotePacks,
 settings: state.settings
 };
 writeJsonAtomic(STATE_FILE, persist);
@@ -1092,14 +1114,10 @@ return;
 res.json({ ok: true, state: updated });
 });
 
-// one-click fetch and decrypt .cfpx pack from public packs repo
-// url and key come strictly from built-in server config / .env
+// one-click multi-pack sync scanning packs/*.cfpx in github repo
+// builds raw urls strictly from allowlisted filenames and repo
 app.post('/api/admin/sync-packs', requireAdminAuth, async (_req, res) => {
-const rawUrl =
-(process.env.PACK_SYNC_URL || '').trim() ||
-DEFAULT_SYNC_PACK_URL;
 const keyStr = (process.env.PACK_SYNC_KEY || '').trim();
-
 if (!keyStr) {
 res.status(400).json({
 ok: false,
@@ -1108,9 +1126,21 @@ error: 'Ключ синхронізації не налаштований у з�
 return;
 }
 
-let safeUrl: URL;
+const repoSlug =
+(process.env.PACK_SYNC_REPO || '').trim() ||
+DEFAULT_PACKS_REPO;
+if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repoSlug)) {
+res.status(400).json({
+ok: false,
+error: 'Некоректна назва репозиторію пакетів'
+});
+return;
+}
+
+const listUrlStr = `https://api.github.com/repos/${repoSlug}/contents/${DEFAULT_PACKS_DIR}?ref=${DEFAULT_PACKS_BRANCH}`;
+let safeListUrl: URL;
 try {
-safeUrl = await assertSafeHttpsUrl(rawUrl);
+safeListUrl = await assertSafeHttpsUrl(listUrlStr);
 } catch (err) {
 res.status(400).json({
 ok: false,
@@ -1120,12 +1150,91 @@ err instanceof Error ? err.message : 'Недопустима адреса'
 return;
 }
 
-// bust cdn cache so freshly pushed packs load right away
-safeUrl.searchParams.set('ts', String(Date.now()));
+// fetch list of *.cfpx files inside packs/ folder
+let fileNames: string[] = [];
+try {
+const listRes = await fetch(safeListUrl.toString(), {
+method: 'GET',
+redirect: 'error',
+signal: AbortSignal.timeout(8000),
+headers: {
+Accept: 'application/vnd.github+json',
+'User-Agent': 'Chronograph-Arcade',
+'Cache-Control': 'no-cache'
+}
+});
+if (!listRes.ok) {
+res.status(502).json({
+ok: false,
+error: `GitHub повернув HTTP ${listRes.status}`
+});
+return;
+}
+const listText = await readBoundedText(listRes, 512 * 1024);
+const parsed = JSON.parse(listText);
+if (!Array.isArray(parsed)) {
+res.status(502).json({
+ok: false,
+error: 'Неочікуваний формат каталогу пакетів'
+});
+return;
+}
+fileNames = parsed
+.filter(
+(item): item is { type: string; name: string } =>
+Boolean(
+item &&
+typeof item === 'object' &&
+item.type === 'file' &&
+typeof item.name === 'string' &&
+/^[a-z0-9][a-z0-9_-]{0,48}\.cfpx$/i.test(item.name)
+)
+)
+.map((item) => item.name)
+.sort()
+.slice(0, MAX_REMOTE_PACKS);
+} catch (err) {
+res.status(502).json({
+ok: false,
+error:
+err instanceof Error
+? `Не вдалося отримати список пакетів: ${err.message}`
+: 'Помилка мережі при запиті каталогу'
+});
+return;
+}
+
+if (fileNames.length === 0) {
+res.status(400).json({
+ok: false,
+error: 'У папці packs/ немає файлів .cfpx'
+});
+return;
+}
+
+// download and decrypt each .cfpx pack from raw.githubusercontent
+const now = Date.now();
+const packs: RemotePackMeta[] = [];
+const allCards: ChronoEvent[] = [];
+const packMap = new Map<string, RemotePackMeta>();
+
+for (const fileName of fileNames) {
+const rawUrlStr = `https://raw.githubusercontent.com/${repoSlug}/${DEFAULT_PACKS_BRANCH}/${DEFAULT_PACKS_DIR}/${encodeURIComponent(fileName)}?ts=${now}`;
+let safeRawUrl: URL;
+try {
+safeRawUrl = await assertSafeHttpsUrl(rawUrlStr);
+} catch (err) {
+res.status(400).json({
+ok: false,
+error:
+err instanceof Error ? err.message : 'Недопустима адреса'
+});
+return;
+}
 
 let rawPack = '';
 try {
-const upstream = await fetch(safeUrl.toString(), {
+const upstream = await fetch(safeRawUrl.toString(), {
 method: 'GET',
 redirect: 'error',
 signal: AbortSignal.timeout(8000),
@@ -1137,7 +1246,7 @@ Accept: 'text/plain, application/octet-stream',
 if (!upstream.ok) {
 res.status(502).json({
 ok: false,
-error: `Сервер пакетів повернув HTTP ${upstream.status}`
+error: `Помилка завантаження ${fileName} (HTTP ${upstream.status})`
 });
 return;
 }
@@ -1147,46 +1256,76 @@ res.status(502).json({
 ok: false,
 error:
 err instanceof Error
-? `Не вдалося завантажити пакет: ${err.message}`
-: 'Помилка мережі при завантаженні'
+? `Не вдалося завантажити ${fileName}: ${err.message}`
+: `Помилка мережі для ${fileName}`
 });
 return;
 }
 
-let cards;
 try {
-cards = unsealCardPack(rawPack, keyStr);
+const stem = fileName.replace(/\.cfpx$/i, '');
+const opened = unsealCardPackWithMeta(rawPack, keyStr, stem);
+for (const card of opened.cards) {
+allCards.push(card);
+}
+const existingPack = packMap.get(opened.packId);
+if (existingPack) {
+existingPack.cardCount += opened.cards.length;
+} else {
+const meta: RemotePackMeta = {
+id: opened.packId,
+title: opened.packTitle,
+fileName,
+cardCount: opened.cards.length,
+syncedAt: now
+};
+packMap.set(opened.packId, meta);
+packs.push(meta);
+}
 } catch (err) {
 res.status(400).json({
 ok: false,
-error:
+error: `${fileName}: ${
 err instanceof Error
 ? err.message
-: 'Не вдалося розшифрувати пакет'
+: 'помилка розшифровки'
+}`
 });
 return;
 }
+}
 
-const existingIds = new Set(
-arcadeState.customCards.map((c) => c.id)
+const prevSyncedIds = new Set(
+arcadeState.customCards
+.filter((c) => Boolean(c.syncedFromPack))
+.map((c) => c.id)
 );
+const nextSyncedIds = new Set(allCards.map((c) => c.id));
 let added = 0;
 let updatedCount = 0;
-for (const c of cards) {
-if (existingIds.has(c.id)) updatedCount++;
+let removed = 0;
+for (const id of nextSyncedIds) {
+if (prevSyncedIds.has(id)) updatedCount++;
 else added++;
+}
+for (const id of prevSyncedIds) {
+if (!nextSyncedIds.has(id)) removed++;
 }
 
 const nextState = dispatchArcade({
 type: 'merge_synced_cards',
-cards
+cards: allCards,
+packs,
+replaceSynced: true
 });
 
 res.json({
 ok: true,
+packsCount: packs.length,
 added,
 updated: updatedCount,
-totalCustom: nextState.customCards.length,
+removed,
+totalSynced: allCards.length,
 state: nextState
 });
 });

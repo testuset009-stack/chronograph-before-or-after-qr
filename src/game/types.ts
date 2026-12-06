@@ -2,13 +2,15 @@
 // shared across server, tv, phone, and admin
 export type Language = 'uk';
 
-export type CardCategory =
+export type BuiltinCategory =
 | 'dnipro'
 | 'beer'
 | 'inventions_facts'
 | 'custom';
 
-export const ALL_CARD_CATEGORIES: CardCategory[] = [
+export type CardCategory = string;
+
+export const ALL_CARD_CATEGORIES: BuiltinCategory[] = [
 'dnipro',
 'beer',
 'inventions_facts',
@@ -16,6 +18,14 @@ export const ALL_CARD_CATEGORIES: CardCategory[] = [
 ];
 
 export type PackId = 'all' | CardCategory;
+
+export interface RemotePackMeta {
+id: string;
+title: string;
+fileName: string;
+cardCount: number;
+syncedAt: number;
+}
 
 export type ArcadeStatus =
 | 'ATTRACT'
@@ -59,6 +69,7 @@ fact_uk: string;
 fact_en: string;
 category: CardCategory;
 isCustom?: boolean;
+syncedFromPack?: string;
 }
 
 export interface TimelineCard {
@@ -193,6 +204,7 @@ afkWarning: AfkWarning;
 leaderboard: LeaderboardEntry[];
 recentNames: string[];
 customCards: ChronoEvent[];
+remotePacks: RemotePackMeta[];
 settings: ArcadeSettings;
 soundCue: SoundCue;
 soundSeq: number;
@@ -293,6 +305,8 @@ rawText: string;
 | {
 type: 'merge_synced_cards';
 cards: ChronoEvent[];
+packs?: RemotePackMeta[];
+replaceSynced?: boolean;
 }
 | {
 type: 'delete_custom_card';

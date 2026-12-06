@@ -15,7 +15,11 @@ SOLO_LADDER_TOTALS,
 SOLO_MAX_CARDS
 } from './engine';
 import { ChronoEvent } from './types';
-import { sealCardPack, unsealCardPack } from '../utils/packCrypto';
+import {
+sealCardPack,
+unsealCardPack,
+unsealCardPackWithMeta
+} from '../utils/packCrypto';
 
 function makeEvent(id: string, year: number): ChronoEvent {
 return {
@@ -1048,11 +1052,71 @@ assert.throws(
 
 // tampered ciphertext throws
 const parts = sealed.split('.');
-const lastChar = parts[4].slice(-1);
-parts[4] = parts[4].slice(0, -1) + (lastChar === 'A' ? 'B' : 'A');
+const firstChar = parts[4][0];
+parts[4] = (firstChar === 'A' ? 'B' : 'A') + parts[4].slice(1);
 assert.throws(
 () => unsealCardPack(parts.join('.'), 'super-secret-key-2026'),
 /Wrong sync key/
 );
 });
+
+test('multi-pack .cfpx metadata and dynamic remotePacks multiselect filtering', () => {
+const rockCards: ChronoEvent[] = [
+{
+id: 'rock-1',
+year: 1969,
+title_uk: 'Фестиваль Вудсток у США',
+title_en: 'Woodstock festival',
+fact_uk: 'Легендарний рок-фестиваль зібрав понад 400 тисяч людей.',
+fact_en: 'Legendary rock festival.',
+category: 'rock-history',
+isCustom: true
+}
+];
+const sealed = sealCardPack(rockCards, 'test-key-99', {
+packId: 'rock-history',
+packTitle: 'Історія року'
+});
+const opened = unsealCardPackWithMeta(sealed, 'test-key-99', 'rock');
+assert.equal(opened.packId, 'rock-history');
+assert.equal(opened.packTitle, 'Історія року');
+assert.equal(opened.cards[0].category, 'rock-history');
+assert.equal(opened.cards[0].syncedFromPack, 'rock-history');
+
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'add_custom_card',
+year: 2001,
+title: 'Власна картка',
+fact: 'Ручна'
+});
+s = applyArcadeAction(s, {
+type: 'merge_synced_cards',
+cards: opened.cards,
+packs: [
+{
+id: opened.packId,
+title: opened.packTitle,
+fileName: 'rock-history.cfpx',
+cardCount: 1,
+syncedAt: 2000
+}
+],
+replaceSynced: true
+});
+assert.equal(s.remotePacks.length, 1);
+assert.equal(s.remotePacks[0].title, 'Історія року');
+assert.ok(s.settings.enabledPacks.includes('rock-history'));
+assert.equal(s.customCards.length, 2);
+
+// select ONLY the synced remote pack -> pool has only rock-1
+s = applyArcadeAction(s, {
+type: 'update_settings',
+patch: { enabledPacks: ['rock-history'] }
+});
+const onlyRock = getAvailablePool(s);
+assert.equal(onlyRock.length, 1);
+assert.equal(onlyRock[0].id, 'rock-1');
+});
+
 

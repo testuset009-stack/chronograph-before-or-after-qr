@@ -10,6 +10,7 @@ ChronoEvent,
 DuelPlayerOutcome,
 EngineAction,
 LeaderboardEntry,
+RemotePackMeta,
 SlotBounds,
 SoundCue,
 TimelineCard
@@ -223,15 +224,19 @@ return a.durationSec - b.durationSec;
 .slice(0, MAX_LEADERBOARD);
 }
 
-// clean multi-select pack array and keep at least one pack
-// falls back to all packs when input is missing or empty
+// clean multi-select pack array keeping built-in and synced ids
+// falls back to all active packs when input is missing or empty
 export function cleanEnabledPacks(
-raw: unknown
+raw: unknown,
+extraPackIds: string[] = []
 ): CardCategory[] {
+const allValid = Array.from(
+new Set<string>([...ALL_CARD_CATEGORIES, ...extraPackIds])
+);
 if (!Array.isArray(raw)) {
-return [...ALL_CARD_CATEGORIES];
+return allValid;
 }
-const allowed = new Set<string>(ALL_CARD_CATEGORIES);
+const allowed = new Set<string>(allValid);
 const unique = Array.from(
 new Set(
 raw.filter(
@@ -240,18 +245,19 @@ typeof x === 'string' && allowed.has(x)
 )
 )
 );
-return unique.length > 0
-? unique
-: [...ALL_CARD_CATEGORIES];
+return unique.length > 0 ? unique : allValid;
 }
 
-// pick playable cards from checked admin packs
+// pick playable cards from checked admin packs (built-in + remote)
 // custom/synced cards override built-in ids when matching
 export function getAvailablePool(
-state: Pick<ArcadeState, 'customCards' | 'settings'>
+state: Pick<ArcadeState, 'customCards' | 'settings'> & {
+remotePacks?: RemotePackMeta[];
+}
 ): ChronoEvent[] {
+const extraIds = (state.remotePacks || []).map((p) => p.id);
 const enabled = new Set<CardCategory>(
-cleanEnabledPacks(state.settings.enabledPacks)
+cleanEnabledPacks(state.settings.enabledPacks, extraIds)
 );
 const merged = new Map<string, ChronoEvent>();
 for (const c of BUILTIN_EVENTS) {
@@ -428,6 +434,7 @@ totalSeconds: 15
 leaderboard: sortAndCapLeaderboard(DEMO_LEADERBOARD),
 recentNames: [],
 customCards: [],
+remotePacks: [],
 settings: {
 lang: 'uk',
 enabledPacks: [...ALL_CARD_CATEGORIES],
@@ -1680,13 +1687,15 @@ const nextSettings = {
 ...base.settings,
 ...action.patch
 };
+const remoteIds = base.remotePacks.map((p) => p.id);
 return {
 ...base,
 settings: {
 ...nextSettings,
 lang: 'uk',
 enabledPacks: cleanEnabledPacks(
-nextSettings.enabledPacks
+nextSettings.enabledPacks,
+remoteIds
 ),
 syncPackUrl:
 typeof nextSettings.syncPackUrl === 'string'
@@ -1754,11 +1763,16 @@ customCards: [...imported, ...base.customCards]
 }
 
 if (action.type === 'merge_synced_cards') {
-if (!Array.isArray(action.cards) || action.cards.length === 0) {
+if (!Array.isArray(action.cards)) {
+return prev;
+}
+if (!action.replaceSynced && action.cards.length === 0) {
 return prev;
 }
 const byId = new Map<string, ChronoEvent>();
 for (const c of base.customCards) {
+// full repo sync replaces prior synced cards, keeps manual ones
+if (action.replaceSynced && c.syncedFromPack) continue;
 byId.set(c.id, c);
 }
 for (const c of action.cards) {
@@ -1774,9 +1788,30 @@ continue;
 }
 byId.set(c.id, { ...c, isCustom: true });
 }
+
+const builtinSet = new Set<string>(ALL_CARD_CATEGORIES);
+const nextPacks = Array.isArray(action.packs)
+? action.packs.filter((p) => !builtinSet.has(p.id))
+: base.remotePacks;
+
+const prevPackIds = new Set(base.remotePacks.map((p) => p.id));
+const nextPackIds = nextPacks.map((p) => p.id);
+const newlyAddedIds = nextPackIds.filter(
+(id) => !prevPackIds.has(id)
+);
+const nextEnabled = cleanEnabledPacks(
+[...base.settings.enabledPacks, ...newlyAddedIds],
+nextPackIds
+);
+
 return {
 ...base,
-customCards: Array.from(byId.values())
+customCards: Array.from(byId.values()),
+remotePacks: nextPacks,
+settings: {
+...base.settings,
+enabledPacks: nextEnabled
+}
 };
 }
 
