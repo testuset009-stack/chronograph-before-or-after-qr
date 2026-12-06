@@ -68,6 +68,8 @@ const [lockReason, setLockReason] = useState<
 >('none');
 const [submitting, setSubmitting] = useState(false);
 const recordedResultRef = useRef<number>(0);
+const autoJoinKeyRef = useRef<string>('');
+const savedName = profile.name.trim();
 
 // auto-restore active seat on page reload with 3.5s safety guard
 useEffect(() => {
@@ -196,9 +198,10 @@ state.players,
 profile.playerId
 ]);
 
-async function handleJoin(e: FormEvent): Promise<void> {
-e.preventDefault();
-const trimmed = nameInput.trim();
+// submit join request and save locked profile locally
+// shared by first-time form and returning auto-join
+async function submitJoin(rawName: string): Promise<void> {
+const trimmed = rawName.trim();
 if (!trimmed || submitting) return;
 setSubmitting(true);
 
@@ -238,6 +241,35 @@ urlParams.sim
 if (res.state) onSyncState(res.state);
 setSeatToken(res.seatToken);
 setLockReason('none');
+}
+
+// skip name prompt when browser already remembers player
+// runs once per scanned qr token so returning scan starts fast
+useEffect(() => {
+if (
+preJoinCheck !== 'ready' ||
+seatToken ||
+submitting ||
+!savedName
+) {
+return;
+}
+const key = `${urlParams.mode}:${urlParams.token}`;
+if (autoJoinKeyRef.current === key) return;
+autoJoinKeyRef.current = key;
+submitJoin(savedName);
+}, [
+preJoinCheck,
+seatToken,
+submitting,
+savedName,
+urlParams.mode,
+urlParams.token
+]);
+
+async function handleJoin(e: FormEvent): Promise<void> {
+e.preventDefault();
+await submitJoin(savedName || nameInput);
 }
 
 async function runAction(
@@ -306,7 +338,7 @@ className={`flex ${shellHeight} flex-col items-center justify-center bg-[#120A07
 );
 }
 
-// NAME ENTRY / JOIN SCREEN
+// NAME ENTRY (FIRST VISIT ONLY) OR LOCKED AUTO-JOIN CARD
 if (!seatToken || !myPlayer) {
 return (
 <div
@@ -328,6 +360,31 @@ className={`flex ${shellHeight} flex-col items-center justify-center bg-[#120A07
 </div>
 </div>
 
+{savedName ? (
+<div className="mt-6 space-y-4">
+<div
+data-testid="player-saved-name"
+className="rounded-2xl border-2 border-[#C87544]/55 bg-[#110906] px-4 py-3.5 text-center text-xl font-black text-[#F3E8DC]"
+>
+{savedName}
+</div>
+<button
+type="button"
+data-testid="player-join-btn"
+disabled={submitting}
+onClick={() => submitJoin(savedName)}
+className="w-full min-h-[56px] rounded-2xl border-2 px-5 text-lg font-black text-white transition-transform active:scale-95 disabled:opacity-50"
+style={{
+backgroundColor: accent,
+borderColor: '#F3E8DC'
+}}
+>
+{urlParams.mode === 'duel'
+? t.joinDuelBtn
+: t.startSoloBtn}
+</button>
+</div>
+) : (
 <form onSubmit={handleJoin} className="mt-6 space-y-4">
 <div>
 <label
@@ -342,32 +399,12 @@ data-testid="player-name-input"
 type="text"
 maxLength={24}
 required
+autoComplete="off"
 value={nameInput}
 onChange={(e) => setNameInput(e.target.value)}
-placeholder={t.yourNamePlaceholder}
 className="mt-2 w-full min-h-[52px] rounded-2xl border-2 border-[#C87544]/65 bg-[#110906] px-4 text-lg font-bold text-[#F3E8DC] outline-none focus:border-[#2DD4BF]"
 />
 </div>
-
-{state.recentNames.length > 0 && (
-<div>
-<div className="text-xs font-semibold text-[#B6947E]">
-{t.recentPlayersHint}
-</div>
-<div className="mt-2 flex flex-wrap gap-2">
-{state.recentNames.slice(0, 6).map((rn) => (
-<button
-key={rn}
-type="button"
-onClick={() => setNameInput(rn)}
-className="min-h-[40px] rounded-xl border border-[#C87544]/50 bg-[#281710] px-3.5 text-sm font-bold text-[#F3E8DC] active:scale-95"
->
-{rn}
-</button>
-))}
-</div>
-</div>
-)}
 
 <button
 type="submit"
@@ -384,6 +421,7 @@ borderColor: '#F3E8DC'
 : t.startSoloBtn}
 </button>
 </form>
+)}
 </div>
 </div>
 );
