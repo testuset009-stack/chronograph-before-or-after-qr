@@ -507,12 +507,12 @@ idx === 0
 )}
 </section>
 
-{/* right 5 cols: two scannable qr plinths (solo & duel) */}
-<section className="col-span-5 grid min-h-0 grid-rows-2 gap-6">
+{/* right 5 cols: two scannable qr plinths + optional guest wi-fi */}
+<section className="col-span-5 flex min-h-0 flex-col gap-5">
 {/* qr card 1: solo beat the record (purple) */}
 <div
 data-testid="qr-card-solo"
-className="relative flex items-center justify-between gap-6 rounded-3xl border-2 border-[#A855F7]/75 bg-gradient-to-br from-[#28162E] via-[#1C101C] to-[#140B0E] px-7 py-5"
+className="relative flex min-h-0 flex-1 items-center justify-between gap-6 rounded-3xl border-2 border-[#A855F7]/75 bg-gradient-to-br from-[#28162E] via-[#1C101C] to-[#140B0E] px-7 py-4"
 >
 <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-2">
 <div>
@@ -534,7 +534,7 @@ className="relative flex items-center justify-between gap-6 rounded-3xl border-2
 <div className="shrink-0 rounded-2xl border-4 border-[#A855F7]/80 bg-[#FAF6F0] p-2.5 shadow-[0_0_28px_rgba(168,85,247,0.28)]">
 <QrCodeSvg
 value={soloQrUrl}
-size={255}
+size={225}
 label={t.soloCardTitle}
 />
 </div>
@@ -543,7 +543,7 @@ label={t.soloCardTitle}
 {/* qr card 2: synchronous 1v1 competition (blue) */}
 <div
 data-testid="qr-card-duel"
-className="relative flex items-center justify-between gap-6 rounded-3xl border-2 border-[#38BDF8]/75 bg-gradient-to-br from-[#102330] via-[#12171F] to-[#140B0E] px-7 py-5"
+className="relative flex min-h-0 flex-1 items-center justify-between gap-6 rounded-3xl border-2 border-[#38BDF8]/75 bg-gradient-to-br from-[#102330] via-[#12171F] to-[#140B0E] px-7 py-4"
 >
 <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch py-2">
 <div>
@@ -565,11 +565,79 @@ className="relative flex items-center justify-between gap-6 rounded-3xl border-2
 <div className="shrink-0 rounded-2xl border-4 border-[#38BDF8]/80 bg-[#FAF6F0] p-2.5 shadow-[0_0_28px_rgba(56,189,248,0.28)]">
 <QrCodeSvg
 value={duelQrUrl}
-size={255}
+size={225}
 label={t.duelCardTitle}
 />
 </div>
 </div>
+
+{/* guest wi-fi plaque when configured, blank space when empty */}
+{state.settings.wifiSsid.trim() ||
+state.settings.wifiPassword.trim() ? (
+<div
+data-testid="tv-wifi-box"
+className="flex h-[142px] shrink-0 items-center gap-5 rounded-3xl border-2 border-[#C87544]/70 bg-gradient-to-r from-[#24140D] via-[#1B100B] to-[#142220] px-7 py-4"
+>
+<div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#2DD4BF]/50 bg-[#102926]">
+<svg
+width="36"
+height="36"
+viewBox="0 0 24 24"
+fill="none"
+stroke="#5EEAD4"
+strokeWidth="2.2"
+strokeLinecap="round"
+strokeLinejoin="round"
+aria-hidden="true"
+>
+<path d="M5 12.55a11 11 0 0 1 14.08 0" />
+<path d="M1.42 9a16 16 0 0 1 21.16 0" />
+<path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+<line x1="12" y1="20" x2="12.01" y2="20" />
+</svg>
+</div>
+
+<div className="flex min-w-0 flex-1 flex-col justify-center">
+<span className="font-mono text-xs font-extrabold tracking-widest text-[#E3A074]">
+{t.tvWifiHeading}
+</span>
+<div className="mt-2 flex flex-wrap items-baseline gap-x-7 gap-y-1">
+{state.settings.wifiSsid.trim() && (
+<div className="flex min-w-0 items-baseline gap-2.5">
+<span className="font-mono text-sm font-bold text-[#B6947E]">
+{t.tvWifiNameLabel}:
+</span>
+<span
+data-testid="tv-wifi-ssid"
+className="truncate font-mono text-2xl font-black text-[#F3E8DC]"
+>
+{state.settings.wifiSsid.trim()}
+</span>
+</div>
+)}
+{state.settings.wifiPassword.trim() && (
+<div className="flex min-w-0 items-baseline gap-2.5">
+<span className="font-mono text-sm font-bold text-[#B6947E]">
+{t.tvWifiPassLabel}:
+</span>
+<span
+data-testid="tv-wifi-pass"
+className="truncate font-mono text-2xl font-black text-[#5EEAD4]"
+>
+{state.settings.wifiPassword.trim()}
+</span>
+</div>
+)}
+</div>
+</div>
+</div>
+) : (
+<div
+aria-hidden="true"
+data-testid="tv-wifi-empty"
+className="h-[142px] shrink-0"
+/>
+)}
 </section>
 </main>
 )}

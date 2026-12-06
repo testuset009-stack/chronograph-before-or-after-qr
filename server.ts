@@ -314,6 +314,14 @@ enabledPacks: migrateEnabledPacks(rawSettings, remoteIds),
 syncPackUrl:
 typeof rawSettings?.syncPackUrl === 'string'
 ? rawSettings.syncPackUrl.trim()
+: '',
+wifiSsid:
+typeof rawSettings?.wifiSsid === 'string'
+? rawSettings.wifiSsid.trim().slice(0, 64)
+: '',
+wifiPassword:
+typeof rawSettings?.wifiPassword === 'string'
+? rawSettings.wifiPassword.trim().slice(0, 64)
 : ''
 },
 recentNames: playersDb.recentNames

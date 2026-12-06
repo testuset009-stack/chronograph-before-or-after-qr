@@ -1,7 +1,7 @@
 // bundle offline fonts locally so tv works without internet
 // covers full cyrillic and latin across display, ui, and mono
-import '@fontsource/playfair-display/700.css';
-import '@fontsource/playfair-display/900.css';
+import '@fontsource/merriweather/700.css';
+import '@fontsource/merriweather/900.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';

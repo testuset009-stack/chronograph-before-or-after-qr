@@ -170,6 +170,8 @@ afkCountdownSec: number;
 resultsReturnSec: number;
 publicBaseUrl: string;
 syncPackUrl: string;
+wifiSsid: string;
+wifiPassword: string;
 }
 
 export interface ArcadeState {

@@ -130,6 +130,16 @@ resultsOnTv: string;
 summaryBtn: string;
 speedBonusTag: string;
 duelLeadLabel: string;
+adminWifiTab: string;
+adminWifiTitle: string;
+adminWifiDesc: string;
+adminWifiSsidLabel: string;
+adminWifiPassLabel: string;
+adminWifiSaveBtn: string;
+adminWifiClearBtn: string;
+tvWifiHeading: string;
+tvWifiNameLabel: string;
+tvWifiPassLabel: string;
 }
 
 const UK: CopyDict = {
@@ -266,7 +276,18 @@ pickSlotOnTv: 'Оберіть номер слоту на ТВ',
 resultsOnTv: 'Результат на екрані ТВ',
 summaryBtn: 'Підсумки',
 speedBonusTag: 'Швидкість',
-duelLeadLabel: 'Швидше на'
+duelLeadLabel: 'Швидше на',
+adminWifiTab: 'Wi-Fi',
+adminWifiTitle: 'Wi-Fi для гостей на екрані ТВ',
+adminWifiDesc:
+'Показується поруч із QR-кодами на головному екрані. Якщо поля порожні — на екрані просто залишається вільне місце.',
+adminWifiSsidLabel: 'Назва мережі Wi-Fi',
+adminWifiPassLabel: 'Пароль Wi-Fi',
+adminWifiSaveBtn: 'Зберегти Wi-Fi',
+adminWifiClearBtn: 'Прибрати з екрана',
+tvWifiHeading: 'ПІДКЛЮЧІТЬСЯ ДО WI-FI ДЛЯ ГРИ',
+tvWifiNameLabel: 'МЕРЕЖА',
+tvWifiPassLabel: 'ПАРОЛЬ'
 };
 
 export function getCopy(_lang?: Language): CopyDict {

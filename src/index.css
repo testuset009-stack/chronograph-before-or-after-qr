@@ -3,7 +3,7 @@
 /* set base fonts and dark studio tone */
 /* keeps tv and phone crisp on all screens */
 :root {
---font-display: 'Playfair Display', Georgia, serif;
+--font-display: 'Merriweather', Georgia, serif;
 --font-sans: 'Inter', system-ui, sans-serif;
 --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
@@ -18,6 +18,7 @@ overflow-x: hidden;
 
 .font-display {
 font-family: var(--font-display);
+font-variant-numeric: lining-nums;
 text-wrap: balance;
 }
 

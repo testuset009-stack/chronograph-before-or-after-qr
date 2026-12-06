@@ -14,7 +14,7 @@ interface AdminViewProps {
 state: ArcadeState;
 }
 
-type AdminTab = 'settings' | 'records' | 'cards' | 'security';
+type AdminTab = 'settings' | 'wifi' | 'records' | 'cards' | 'security';
 
 export function AdminView({ state }: AdminViewProps) {
 const t = getCopy(state.settings.lang);
@@ -49,6 +49,13 @@ state.settings.publicBaseUrl
 const [soundMuted, setSoundMuted] = useState(
 state.settings.soundMuted
 );
+const [wifiSsid, setWifiSsid] = useState(
+state.settings.wifiSsid || ''
+);
+const [wifiPassword, setWifiPassword] = useState(
+state.settings.wifiPassword || ''
+);
+const [wifiSavedNote, setWifiSavedNote] = useState('');
 
 // top-15 inline rename and two-step clear confirmation
 const [confirmClear, setConfirmClear] = useState(false);
@@ -116,6 +123,8 @@ setAfkWarn(state.settings.afkCountdownSec);
 setResultsSec(state.settings.resultsReturnSec);
 setPublicUrl(state.settings.publicBaseUrl);
 setSoundMuted(state.settings.soundMuted);
+setWifiSsid(state.settings.wifiSsid || '');
+setWifiPassword(state.settings.wifiPassword || '');
 }, [state.settings]);
 
 function togglePack(cat: CardCategory): void {
@@ -218,6 +227,37 @@ soundMuted
 if (ok) {
 setSavedNote(t.adminSavedOk);
 setTimeout(() => setSavedNote(''), 2000);
+}
+}
+
+async function handleSaveWifi(e: FormEvent): Promise<void> {
+e.preventDefault();
+const ok = await adminCall({
+type: 'update_settings',
+patch: {
+wifiSsid: wifiSsid.trim(),
+wifiPassword: wifiPassword.trim()
+}
+});
+if (ok) {
+setWifiSavedNote(t.adminSavedOk);
+setTimeout(() => setWifiSavedNote(''), 2000);
+}
+}
+
+async function handleClearWifi(): Promise<void> {
+setWifiSsid('');
+setWifiPassword('');
+const ok = await adminCall({
+type: 'update_settings',
+patch: {
+wifiSsid: '',
+wifiPassword: ''
+}
+});
+if (ok) {
+setWifiSavedNote(t.adminSavedOk);
+setTimeout(() => setWifiSavedNote(''), 2000);
 }
 }
 
@@ -503,10 +543,11 @@ className="min-h-[44px] rounded-xl border border-[#C87544]/50 bg-[#281710] px-4 
 </div>
 </header>
 
-<nav className="grid grid-cols-4 gap-2 rounded-2xl bg-[#1D110C] p-1.5">
+<nav className="grid grid-cols-5 gap-2 rounded-2xl bg-[#1D110C] p-1.5">
 {(
 [
 ['settings', t.adminSettingsTab],
+['wifi', t.adminWifiTab],
 ['records', t.adminRecordsTab],
 ['cards', t.adminCardsTab],
 ['security', t.adminSecurityTab]
@@ -673,7 +714,80 @@ className="min-h-[48px] rounded-xl border-2 border-[#5EEAD4] bg-[#155248] px-6 t
 </form>
 )}
 
-{/* TAB 2: TOP-15 LEADERBOARD (INLINE RENAME + CLEAR CONFIRM) */}
+{/* TAB 2: GUEST WI-FI DISPLAY ON TV ATTRACT SCREEN */}
+{tab === 'wifi' && (
+<form
+onSubmit={handleSaveWifi}
+data-testid="admin-wifi-form"
+className="space-y-5 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6"
+>
+<div>
+<h2 className="font-display text-lg font-black text-[#F3E8DC]">
+{t.adminWifiTitle}
+</h2>
+<p className="mt-1 text-xs text-[#B6947E]">
+{t.adminWifiDesc}
+</p>
+</div>
+
+<div className="grid gap-4 sm:grid-cols-2">
+<div>
+<label className="block text-sm font-bold text-[#D6B8A3]">
+{t.adminWifiSsidLabel}
+</label>
+<input
+type="text"
+maxLength={64}
+data-testid="admin-wifi-ssid-input"
+value={wifiSsid}
+onChange={(e) => setWifiSsid(e.target.value)}
+className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 font-mono text-base font-bold text-[#F3E8DC]"
+/>
+</div>
+
+<div>
+<label className="block text-sm font-bold text-[#D6B8A3]">
+{t.adminWifiPassLabel}
+</label>
+<input
+type="text"
+maxLength={64}
+data-testid="admin-wifi-pass-input"
+value={wifiPassword}
+onChange={(e) => setWifiPassword(e.target.value)}
+className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 font-mono text-base font-bold text-[#F3E8DC]"
+/>
+</div>
+</div>
+
+<div className="flex flex-wrap items-center gap-3 pt-1">
+<button
+type="submit"
+data-testid="admin-save-wifi-btn"
+className="min-h-[48px] rounded-xl border-2 border-[#5EEAD4] bg-[#155248] px-6 text-base font-black text-[#F3E8DC]"
+>
+{t.adminWifiSaveBtn}
+</button>
+{(wifiSsid.trim() || wifiPassword.trim()) && (
+<button
+type="button"
+data-testid="admin-clear-wifi-btn"
+onClick={handleClearWifi}
+className="min-h-[48px] rounded-xl border border-[#C87544]/60 bg-[#281710] px-5 text-sm font-bold text-[#D6B8A3]"
+>
+{t.adminWifiClearBtn}
+</button>
+)}
+{wifiSavedNote && (
+<span className="font-mono text-sm font-bold text-[#5EEAD4]">
+{wifiSavedNote} ✓
+</span>
+)}
+</div>
+</form>
+)}
+
+{/* TAB 3: TOP-15 LEADERBOARD (INLINE RENAME + CLEAR CONFIRM) */}
 {tab === 'records' && (
 <div className="space-y-4 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6">
 <div className="flex flex-wrap items-center gap-3">

@@ -444,7 +444,9 @@ afkTimeoutSec: 180,
 afkCountdownSec: 15,
 resultsReturnSec: 12,
 publicBaseUrl: '',
-syncPackUrl: ''
+syncPackUrl: '',
+wifiSsid: '',
+wifiPassword: ''
 },
 soundCue: 'none',
 soundSeq: 0
@@ -1705,6 +1707,14 @@ publicBaseUrl:
 typeof nextSettings.publicBaseUrl === 'string'
 ? nextSettings.publicBaseUrl.trim().slice(0, 200)
 : base.settings.publicBaseUrl,
+wifiSsid:
+typeof nextSettings.wifiSsid === 'string'
+? nextSettings.wifiSsid.trim().slice(0, 64)
+: base.settings.wifiSsid,
+wifiPassword:
+typeof nextSettings.wifiPassword === 'string'
+? nextSettings.wifiPassword.trim().slice(0, 64)
+: base.settings.wifiPassword,
 turnTimerSec: Math.max(
 10,
 Math.min(60, Math.round(nextSettings.turnTimerSec))
