@@ -302,7 +302,7 @@ className="pointer-events-none absolute inset-3 z-10 rounded-3xl border-2 border
 </span>
 </div>
 <p className="text-sm font-medium tracking-wider text-[#B6947E]">
-Purple Fox Studio · Steampunk Arcade
+Purple Fox Studio · purplefox.space
 </p>
 </div>
 </div>

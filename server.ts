@@ -76,12 +76,17 @@ const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 // public github repository hosting encrypted packs/*.cfpx files
-// direct links only expose ciphertext unreadable without key
+// lightweight built-in deck key keeps raw links non-spoiler
 const DEFAULT_PACKS_REPO =
 'testuset009-stack/chronograph-packs';
 const DEFAULT_PACKS_BRANCH = 'main';
 const DEFAULT_PACKS_DIR = 'packs';
+const DEFAULT_PACK_SYNC_KEY = 'purplefox-chrono-deck-v1';
 const MAX_REMOTE_PACKS = 30;
+
+function getPackSyncKey(): string {
+return (process.env.PACK_SYNC_KEY || '').trim() || DEFAULT_PACK_SYNC_KEY;
+}
 
 // android tv apk passes private files dir via CHRONO_DATA_DIR
 // local dev falls back cleanly to ./data folder
@@ -997,13 +1002,11 @@ state: updated
 });
 });
 
-// admin pin status (never exposes pin, hash, or sync key)
+// admin pin status (never exposes pin or hash)
 app.get('/api/admin/status', (_req, res) => {
 const usingEnvPin = Boolean(getEnvPin());
 const hasStored = Boolean(loadStoredAdminPin());
-const syncReady = Boolean(
-(process.env.PACK_SYNC_KEY || '').trim()
-);
+const syncReady = Boolean(getPackSyncKey());
 res.json({
 needsSetup: !usingEnvPin && !hasStored,
 usingEnvPin,
@@ -1147,14 +1150,7 @@ res.json({ ok: true, state: updated });
 // one-click multi-pack sync scanning packs/*.cfpx in github repo
 // builds raw urls strictly from allowlisted filenames and repo
 app.post('/api/admin/sync-packs', requireAdminAuth, async (_req, res) => {
-const keyStr = (process.env.PACK_SYNC_KEY || '').trim();
-if (!keyStr) {
-res.status(400).json({
-ok: false,
-error: 'Ключ синхронізації не налаштований у збірці (.env)'
-});
-return;
-}
+const keyStr = getPackSyncKey();
 
 const repoSlug =
 (process.env.PACK_SYNC_REPO || '').trim() ||
