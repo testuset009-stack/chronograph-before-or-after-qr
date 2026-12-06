@@ -5,6 +5,7 @@ import dns from 'dns/promises';
 import express, { Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import http from 'http';
+import https from 'https';
 import net from 'net';
 import os from 'os';
 import path from 'path';
@@ -33,11 +34,15 @@ writeJsonAtomic
 } from './src/utils/atomicStore';
 import { unsealCardPackWithMeta } from './src/utils/packCrypto';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// resolve server folder safely in both esm dev and cjs android bundle
+// avoids import.meta.url crashes when esbuild compiles to cjs
+const SERVER_DIR =
+typeof __dirname === 'string' && __dirname
+? __dirname
+: path.dirname(fileURLToPath(import.meta.url));
 
-// load build-time .env file when present next to server
-// lets apk bundle PACK_SYNC_KEY privately outside public git repo
+// load build-time env file when present next to server
+// supports pack-sync.env too because android aapt drops dotfiles
 function loadLocalEnvFile(filePath: string): void {
 try {
 if (!fs.existsSync(filePath)) return;
@@ -64,7 +69,8 @@ process.env[key] = val;
 }
 }
 
-loadLocalEnvFile(path.join(__dirname, '.env'));
+loadLocalEnvFile(path.join(SERVER_DIR, '.env'));
+loadLocalEnvFile(path.join(SERVER_DIR, 'pack-sync.env'));
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -79,8 +85,9 @@ const MAX_REMOTE_PACKS = 30;
 
 // android tv apk passes private files dir via CHRONO_DATA_DIR
 // local dev falls back cleanly to ./data folder
-const DATA_DIR = resolveDataDir(path.join(__dirname, 'data'));
+const DATA_DIR = resolveDataDir(path.join(SERVER_DIR, 'data'));
 loadLocalEnvFile(path.join(DATA_DIR, '.env'));
+loadLocalEnvFile(path.join(DATA_DIR, 'pack-sync.env'));
 const STATE_FILE = path.join(DATA_DIR, 'arcade-state.json');
 const PLAYERS_FILE = path.join(DATA_DIR, 'players.json');
 const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
@@ -390,34 +397,57 @@ throw new Error('Домен веде на приватну адресу');
 return parsed;
 }
 
-// read fetch body with strict 2mb byte cap
-// stops oversized responses from eating android tv memory
-async function readBoundedText(
-res: globalThis.Response,
-maxBytes = 2 * 1024 * 1024
-): Promise<string> {
-if (!res.body) {
-const txt = await res.text();
-if (Buffer.byteLength(txt, 'utf8') > maxBytes) {
-throw new Error('Файл занадто великий (> 2 МБ)');
+// download https text with strict no-redirect, timeout, and byte cap
+// uses built-in node https so older android nodejs-mobile runtimes work
+function httpsGetBounded(
+targetUrl: URL,
+headers: Record<string, string>,
+maxBytes = 2 * 1024 * 1024,
+timeoutMs = 8000
+): Promise<{ status: number; body: string }> {
+return new Promise((resolve, reject) => {
+const req = https.request(
+{
+protocol: targetUrl.protocol,
+hostname: targetUrl.hostname,
+port: targetUrl.port || 443,
+path: `${targetUrl.pathname}${targetUrl.search}`,
+method: 'GET',
+headers,
+timeout: timeoutMs
+},
+(res) => {
+const status = res.statusCode || 0;
+if (status >= 300 && status < 400) {
+res.resume();
+reject(new Error('Редиректи заборонені'));
+return;
 }
-return txt;
-}
-const reader = res.body.getReader();
-const chunks: Uint8Array[] = [];
+const chunks: Buffer[] = [];
 let total = 0;
-while (true) {
-const { done, value } = await reader.read();
-if (done) break;
-if (!value) continue;
-total += value.byteLength;
+res.on('data', (chunk: Buffer) => {
+total += chunk.byteLength;
 if (total > maxBytes) {
-await reader.cancel().catch(() => {});
-throw new Error('Файл занадто великий (> 2 МБ)');
+req.destroy(new Error('Файл занадто великий (> 2 МБ)'));
+return;
 }
-chunks.push(value);
+chunks.push(chunk);
+});
+res.on('end', () => {
+resolve({
+status,
+body: Buffer.concat(chunks).toString('utf8')
+});
+});
+res.on('error', reject);
 }
-return Buffer.concat(chunks).toString('utf8');
+);
+req.on('timeout', () => {
+req.destroy(new Error('Час очікування вичерпано'));
+});
+req.on('error', reject);
+req.end();
+});
 }
 
 function saveArcadeState(state: ArcadeState): void {
@@ -706,7 +736,7 @@ candidates: info.candidates
 
 // expose standalone event deck file directly for review
 app.get('/cards.json', (_req, res) => {
-res.sendFile(path.join(__dirname, 'src', 'data', 'cards.json'));
+res.sendFile(path.join(SERVER_DIR, 'src', 'data', 'cards.json'));
 });
 
 // dev-only debug shortcuts (never exposed in production builds)
@@ -1153,25 +1183,24 @@ return;
 // fetch list of *.cfpx files inside packs/ folder
 let fileNames: string[] = [];
 try {
-const listRes = await fetch(safeListUrl.toString(), {
-method: 'GET',
-redirect: 'error',
-signal: AbortSignal.timeout(8000),
-headers: {
+const listRes = await httpsGetBounded(
+safeListUrl,
+{
 Accept: 'application/vnd.github+json',
 'User-Agent': 'Chronograph-Arcade',
 'Cache-Control': 'no-cache'
-}
-});
-if (!listRes.ok) {
+},
+512 * 1024,
+8000
+);
+if (listRes.status < 200 || listRes.status >= 300) {
 res.status(502).json({
 ok: false,
 error: `GitHub повернув HTTP ${listRes.status}`
 });
 return;
 }
-const listText = await readBoundedText(listRes, 512 * 1024);
-const parsed = JSON.parse(listText);
+const parsed = JSON.parse(listRes.body);
 if (!Array.isArray(parsed)) {
 res.status(502).json({
 ok: false,
@@ -1234,23 +1263,24 @@ return;
 
 let rawPack = '';
 try {
-const upstream = await fetch(safeRawUrl.toString(), {
-method: 'GET',
-redirect: 'error',
-signal: AbortSignal.timeout(8000),
-headers: {
+const upstream = await httpsGetBounded(
+safeRawUrl,
+{
 Accept: 'text/plain, application/octet-stream',
+'User-Agent': 'Chronograph-Arcade',
 'Cache-Control': 'no-cache'
-}
-});
-if (!upstream.ok) {
+},
+2 * 1024 * 1024,
+8000
+);
+if (upstream.status < 200 || upstream.status >= 300) {
 res.status(502).json({
 ok: false,
 error: `Помилка завантаження ${fileName} (HTTP ${upstream.status})`
 });
 return;
 }
-rawPack = await readBoundedText(upstream);
+rawPack = upstream.body;
 } catch (err) {
 res.status(502).json({
 ok: false,
@@ -1339,7 +1369,7 @@ appType: 'spa'
 });
 app.use(vite.middlewares);
 } else {
-const distDir = path.join(__dirname, 'dist');
+const distDir = path.join(SERVER_DIR, 'dist');
 app.use(express.static(distDir));
 app.get('*', (_req, res) => {
 res.sendFile(path.join(distDir, 'index.html'));
