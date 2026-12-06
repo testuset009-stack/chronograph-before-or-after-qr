@@ -9,11 +9,13 @@ calcPrecisionBonus,
 createInitialArcadeState,
 drawNextCard,
 findTrueSlot,
+getAvailablePool,
 MAX_LEADERBOARD,
 SOLO_LADDER_TOTALS,
 SOLO_MAX_CARDS
 } from './engine';
 import { ChronoEvent } from './types';
+import { sealCardPack, unsealCardPack } from '../utils/packCrypto';
 
 function makeEvent(id: string, year: number): ChronoEvent {
 return {
@@ -386,7 +388,7 @@ const seenAllButOne = [
 // add two custom cards and use custom pack
 let s = applyArcadeAction(base, {
 type: 'update_settings',
-patch: { pack: 'custom' }
+patch: { enabledPacks: ['custom'] }
 });
 s = applyArcadeAction(s, {
 type: 'add_custom_card',
@@ -576,9 +578,9 @@ else if (c.category === 'inventions_facts') invCount++;
 }
 
 assert.equal(dniproCount, 28);
-assert.equal(beerCount, 50);
+assert.equal(beerCount, 100);
 assert.equal(invCount, 56);
-assert.equal(BUILTIN_EVENTS.length, 134);
+assert.equal(BUILTIN_EVENTS.length, 184);
 });
 
 test('solo timer expiry auto-submits selected slot as real answer', () => {
@@ -865,3 +867,192 @@ assert.equal(o1?.totalPoints, 108);
 assert.equal(o2?.speedBonus, 0);
 assert.equal(o2?.isCorrect, true);
 });
+
+test('solo 25s decision timer auto-banks roundBank at zero and moves to next card', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'join_solo',
+playerId: 'p1',
+name: 'Тарас',
+seenIds: [],
+now: 1000
+});
+s = {
+...s,
+timeline: [{ event: makeEvent('a1', 1950), isAnchor: true }],
+currentCard: makeEvent('c1', 2000),
+phase: 'PLACING'
+};
+s = applyArcadeAction(s, {
+type: 'select_slot',
+playerId: 'p1',
+slot: 1,
+now: 2000
+});
+s = applyArcadeAction(s, {
+type: 'confirm_slot',
+playerId: 'p1',
+now: 2100
+});
+s = applyArcadeAction(s, {
+type: 'complete_reveal',
+now: 2200
+});
+assert.equal(s.phase, 'RESULT_SOLO_WIN');
+assert.equal(s.roundBank, 100);
+assert.equal(s.decisionSecondsLeft, 25);
+
+// tick 24 times -> 1 second left with tick sound
+for (let i = 0; i < 24; i++) {
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 3000 + i * 1000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+}
+assert.equal(s.decisionSecondsLeft, 1);
+assert.equal(s.soundCue, 'tick');
+assert.equal(s.phase, 'RESULT_SOLO_WIN');
+assert.equal(s.players[0].score, 0);
+
+// 25th tick -> banks +100 and moves to next card
+s = applyArcadeAction(s, {
+type: 'tick_second',
+now: 28_000,
+nextSoloToken: 's2',
+nextDuelToken: 'd2'
+});
+assert.equal(s.phase, 'PLACING');
+assert.equal(s.players[0].score, 100);
+assert.equal(s.roundBank, 0);
+assert.equal(s.streak, 0);
+assert.equal(s.soundCue, 'bank');
+assert.equal(s.timeline.length, 1);
+assert.equal(s.timeline[0].event.id, 'c1');
+});
+
+test('multi-select enabledPacks filters pool and keeps at least one pack', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'update_settings',
+patch: { enabledPacks: ['dnipro', 'beer'] }
+});
+const pool = getAvailablePool(s);
+assert.equal(pool.length, 128);
+assert.ok(
+pool.every(
+(c) => c.category === 'dnipro' || c.category === 'beer'
+)
+);
+
+// empty array falls back safely to all packs
+s = applyArcadeAction(s, {
+type: 'update_settings',
+patch: { enabledPacks: [] }
+});
+assert.equal(s.settings.enabledPacks.length, 4);
+});
+
+test('rename_leaderboard_entry updates player name cleanly', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+const targetId = s.leaderboard[0].id;
+s = applyArcadeAction(s, {
+type: 'rename_leaderboard_entry',
+id: targetId,
+name: '  Степан  Козак  '
+});
+assert.equal(s.leaderboard[0].name, 'Степан Козак');
+});
+
+test('merge_synced_cards adds new and updates existing while keeping manual cards', () => {
+let s = createInitialArcadeState('s1', 'd1', 1000);
+s = applyArcadeAction(s, {
+type: 'add_custom_card',
+year: 2012,
+title: 'Ручна картка',
+fact: 'Факт'
+});
+const manualId = s.customCards[0].id;
+
+s = applyArcadeAction(s, {
+type: 'merge_synced_cards',
+cards: [
+{
+id: 'sync-beer-1',
+year: 1998,
+title_uk: 'Синхронізована подія 1',
+title_en: 'Synced event 1',
+fact_uk: 'Факт 1',
+fact_en: 'Fact 1',
+category: 'beer',
+isCustom: true
+}
+]
+});
+assert.equal(s.customCards.length, 2);
+assert.ok(s.customCards.some((c) => c.id === manualId));
+
+// re-sync same id updates it without duplicating
+s = applyArcadeAction(s, {
+type: 'merge_synced_cards',
+cards: [
+{
+id: 'sync-beer-1',
+year: 1999,
+title_uk: 'Оновлена подія 1',
+title_en: 'Updated event 1',
+fact_uk: 'Оновлений факт',
+fact_en: 'Updated fact',
+category: 'beer',
+isCustom: true
+}
+]
+});
+assert.equal(s.customCards.length, 2);
+const updated = s.customCards.find((c) => c.id === 'sync-beer-1');
+assert.equal(updated?.year, 1999);
+assert.equal(updated?.title_uk, 'Оновлена подія 1');
+});
+
+test('packCrypto seals and unseals .cfpx packs and rejects wrong key or tampering', () => {
+const sample: ChronoEvent[] = [
+{
+id: 'remote-1',
+year: 1884,
+title_uk: 'Перша партія локального елю',
+title_en: 'First local ale batch',
+fact_uk: 'Тестовий опис події для перевірки шифрування',
+fact_en: 'Test fact',
+category: 'beer',
+isCustom: true
+}
+];
+const sealed = sealCardPack(sample, 'super-secret-key-2026');
+assert.ok(sealed.startsWith('CFPX1.'));
+// plaintext title must never leak in sealed envelope
+assert.equal(sealed.includes('Перша партія'), false);
+assert.equal(sealed.includes('1884'), false);
+
+const opened = unsealCardPack(sealed, 'super-secret-key-2026');
+assert.equal(opened.length, 1);
+assert.equal(opened[0].id, 'remote-1');
+assert.equal(opened[0].year, 1884);
+assert.equal(opened[0].category, 'beer');
+
+// wrong passphrase throws
+assert.throws(
+() => unsealCardPack(sealed, 'wrong-key-123'),
+/Wrong sync key/
+);
+
+// tampered ciphertext throws
+const parts = sealed.split('.');
+const lastChar = parts[4].slice(-1);
+parts[4] = parts[4].slice(0, -1) + (lastChar === 'A' ? 'B' : 'A');
+assert.throws(
+() => unsealCardPack(parts.join('.'), 'super-secret-key-2026'),
+/Wrong sync key/
+);
+});
+

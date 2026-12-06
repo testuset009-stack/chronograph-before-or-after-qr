@@ -702,6 +702,456 @@
     "fact_en": "Following a major overhaul, historic brewery halls reopened as a modern interactive beer culture center with tastings and exhibitions."
   },
   {
+    "id": "beer-51",
+    "year": 1016,
+    "category": "beer",
+    "title_uk": "«Руська правда» Ярослава Мудрого згадує солод і пиво серед обов’язкових припасів",
+    "title_en": "Ruska Pravda Mentions Malt and Beer Among Legal Provisions",
+    "fact_uk": "Найдавніший збірник законів Київської Русі окремо прописував видачу солоду для варіння пива князівським дружинникам і збирачам податків.",
+    "fact_en": "Kyivan Rus’s earliest legal code explicitly listed malt rations for brewing beer alongside bread and meat."
+  },
+  {
+    "id": "beer-52",
+    "year": 1159,
+    "category": "beer",
+    "title_uk": "Іпатіївський літопис описує хмільне пиво на князівських бенкетах Київщини й Чернігівщини",
+    "title_en": "Hypatian Chronicle Records Hopped Beer at Kyivan Princely Feasts",
+    "fact_uk": "У літописах XII століття поряд із медом і квасом регулярно фігурує ячмінне пиво — головний святковий напій давньоукраїнських міст.",
+    "fact_en": "Twelfth-century Rus chronicles regularly note barley beer alongside mead at diplomatic feasts in Kyiv and Chernihiv."
+  },
+  {
+    "id": "beer-53",
+    "year": 1425,
+    "category": "beer",
+    "title_uk": "Ухвалення першого статуту цеху львівських солодовників і пивоварів",
+    "title_en": "First Guild Charter for Lviv Maltsters and Brewers Adopted",
+    "fact_uk": "Цех суворо контролював якість зерна та об’єм кухлів, а за продаж зіпсованого пива майстра могли позбавити права варити на рік.",
+    "fact_en": "The guild enforced strict grain standards and mug measures, punishing anyone who sold spoiled beer."
+  },
+  {
+    "id": "beer-54",
+    "year": 1533,
+    "category": "beer",
+    "title_uk": "Львів отримує офіційне міське право варіння та продажу пива",
+    "title_en": "Lviv Receives Formal Municipal Brewing Privilege",
+    "fact_uk": "Міщани домоглися королівського привілею, який захищав львівських броварів від конкуренції приїжджого пива в межах милі від мурів.",
+    "fact_en": "Royal charters protected Lviv’s municipal brewers against outside beer imports within a mile of the city walls."
+  },
+  {
+    "id": "beer-55",
+    "year": 1591,
+    "category": "beer",
+    "title_uk": "Архівні згадки про перші броварні Кам’янця-Подільського",
+    "title_en": "Earliest Archival Records of Breweries in Kamianets-Podilskyi",
+    "fact_uk": "У каньйоні річки Смотрич діяли солодовні та броварні, які забезпечували напоєм фортечний гарнізон і численних купців Поділля.",
+    "fact_en": "Malt houses and breweries along the Smotrych canyon supplied both the fortress garrison and Podilian trade caravans."
+  },
+  {
+    "id": "beer-56",
+    "year": 1629,
+    "category": "beer",
+    "title_uk": "Реєстр Луцька фіксує розквіт волинських солодовень і броварів",
+    "title_en": "Lutsk Tax Register Records Booming Volyn Breweries",
+    "fact_uk": "Волинська земля з її м’якою водою та родючими ґрунтами вже у XVII столітті славилася десятками ремісничих броварень.",
+    "fact_en": "Volyn’s soft water and fertile barley fields supported dozens of artisan brewers as early as the 17th century."
+  },
+  {
+    "id": "beer-57",
+    "year": 1654,
+    "category": "beer",
+    "title_uk": "Розквіт козацьких броварень у полкових містах Гетьманщини",
+    "title_en": "Expansion of Cossack Breweries Across the Hetmanate",
+    "fact_uk": "У полкових реєстрах XVII століття професія броваря була однією з найпоширеніших, а «козацьке» легке пиво пили щодня замість сирої води.",
+    "fact_en": "Brewing was among the most common trades in Cossack towns, where light everyday beer was safer to drink than raw water."
+  },
+  {
+    "id": "beer-58",
+    "year": 1712,
+    "category": "beer",
+    "title_uk": "У Києво-Печерській лаврі працює власна велика монастирська броварня",
+    "title_en": "Kyiv Pechersk Lavra Operates Its Own Monastic Brewery",
+    "fact_uk": "Монастир варив темне й світле пиво для паломників та братії, використовуючи воду з глибоких печерних джерел.",
+    "fact_en": "Monks brewed dark and pale ales for pilgrims and residents using cool spring water from the Lavra hills."
+  },
+  {
+    "id": "beer-59",
+    "year": 1767,
+    "category": "beer",
+    "title_uk": "Заснування першої великої броварні у Станиславові (Івано-Франківськ)",
+    "title_en": "First Major Brewery Founded in Stanyslaviv (Ivano-Frankivsk)",
+    "fact_uk": "Броварня біля міських валів започаткувала галицьку школу пивоваріння на Прикарпатті, яка згодом здобула нагороди у Відні.",
+    "fact_en": "Built near the town ramparts, it launched Prykarpattia’s commercial brewing tradition that later earned medals in Vienna."
+  },
+  {
+    "id": "beer-60",
+    "year": 1785,
+    "category": "beer",
+    "title_uk": "Закладання перших промислових плантацій хмелю на Житомирщині та Волині",
+    "title_en": "First Commercial Hop Plantations Established in Zhytomyr and Volyn",
+    "fact_uk": "Чеські й німецькі переселенці відкрили унікальний клімат Полісся — згодом саме Житомирщина стала головною хмелярською столицею України.",
+    "fact_en": "Settlers discovered Polissia’s ideal soil and climate, turning the Zhytomyr region into Ukraine’s historic hop capital."
+  },
+  {
+    "id": "beer-61",
+    "year": 1860,
+    "category": "beer",
+    "title_uk": "Відкриття Буковинської парової броварні в Чернівцях",
+    "title_en": "Opening of the Bukovyna Steam Brewery in Chernivtsi",
+    "fact_uk": "Чернівецьке пиво за австрійськими стандартами якості швидко стало візитівкою Буковини і подавалося в найкращих кав’ярнях краю.",
+    "fact_en": "Brewed to exacting Austro-Hungarian standards, Chernivtsi lager became a pride of Bukovyna’s grand cafes."
+  },
+  {
+    "id": "beer-62",
+    "year": 1870,
+    "category": "beer",
+    "title_uk": "Франц Герміх засновує в Харкові знамениту броварню «Нова Баварія»",
+    "title_en": "Franz Hermich Founds Nova Bavaria Brewery in Kharkiv",
+    "fact_uk": "Підприємство дало назву цілому району Харкова, а для охолодження лагера там облаштували величезні підземні льодовні.",
+    "fact_en": "The brewery gave its name to an entire Kharkiv district and relied on vast underground ice cellars for lager aging."
+  },
+  {
+    "id": "beer-63",
+    "year": 1871,
+    "category": "beer",
+    "title_uk": "Запуск пивоварного заводу Михайла Ріхерта на київському Подолі",
+    "title_en": "Launch of Mykhailo Richert’s Brewery in Kyiv’s Podil",
+    "fact_uk": "Його цегляний корпус із високим димарем на Кирилівській вулиці й досі залишається однією з найяскравіших індустріальних пам’яток Києва.",
+    "fact_en": "Its ornate red-brick brewhouse and tall chimney on Kyrylivska Street remain iconic industrial landmarks of Kyiv."
+  },
+  {
+    "id": "beer-64",
+    "year": 1879,
+    "category": "beer",
+    "title_uk": "Барон Роберт Домс модернізує Львівську броварню та запускає нові сорти",
+    "title_en": "Baron Robert Doms Modernizes Lviv Brewery with New Lagers",
+    "fact_uk": "За легендою, підприємець щодня починав ранок із кухля свіжого пива зі своєї броварні й особисто контролював якість кожної варки.",
+    "fact_en": "Legend says Doms inspected every brew personally and opened the brewery’s famed hospitality cellars to Lviv locals."
+  },
+  {
+    "id": "beer-65",
+    "year": 1882,
+    "category": "beer",
+    "title_uk": "Йозеф Кемпе відкриває Одеську пивоварню з фірмовим розливом у скло",
+    "title_en": "Josef Kempe Opens His Glass-Bottling Brewery in Odesa",
+    "fact_uk": "Пляшки з рельєфним написом броварні Кемпе й досі є бажаними знахідками для колекціонерів старовинної одеської тари.",
+    "fact_en": "Embossed Kempe beer bottles from late 19th-century Odesa remain prized collectibles among Ukrainian historians."
+  },
+  {
+    "id": "beer-66",
+    "year": 1888,
+    "category": "beer",
+    "title_uk": "Чеський бровар Вацлав Земан засновує у Луцьку броварню «Zeman»",
+    "title_en": "Czech Brewer Vaclav Zeman Founds Zeman Brewery in Lutsk",
+    "fact_uk": "Броварня у центрі Луцька прославилася чеськими рецептами та досі варить пиво під ім’ям свого засновника.",
+    "fact_en": "Built in central Lutsk using Czech brewing techniques, the brewery still produces beer bearing Zeman’s name today."
+  },
+  {
+    "id": "beer-67",
+    "year": 1894,
+    "category": "beer",
+    "title_uk": "Заснування Волинського товариства хмелярів у Житомирі",
+    "title_en": "Volyn Hop Growers Society Founded in Zhytomyr",
+    "fact_uk": "Український ароматний хміль із Житомирщини почав регулярно вигравати золоті медалі на міжнародних виставках у Празі та Парижі.",
+    "fact_en": "Aromatic hops grown around Zhytomyr began winning gold medals at international agricultural fairs in Prague and Paris."
+  },
+  {
+    "id": "beer-68",
+    "year": 1898,
+    "category": "beer",
+    "title_uk": "Запуск пивоварного заводу в Білій Церкві на воді річки Рось",
+    "title_en": "Brewery Opens in Bila Tserkva Along the Ros River",
+    "fact_uk": "Підприємство на Київщині поєднало місцевий солод і німецькі варильні котли, забезпечуючи пивом усе Правобережжя.",
+    "fact_en": "Pairing local barley malt with German copper kettles, the plant supplied towns across Right-Bank Ukraine."
+  },
+  {
+    "id": "beer-69",
+    "year": 1903,
+    "category": "beer",
+    "title_uk": "Петер Седльмаєр розбудовує зразкову парову броварню в Івано-Франківську",
+    "title_en": "Peter Sedlmaier Expands His Steam Brewery in Ivano-Frankivsk",
+    "fact_uk": "Нові холодильні машини та парова тяга перетворили станиславівську броварню на одне з найтехнологічніших виробництв Галичини.",
+    "fact_en": "Upgraded with steam boilers and refrigeration, Sedlmaier’s brewery became one of Galicia’s most advanced producers."
+  },
+  {
+    "id": "beer-70",
+    "year": 1908,
+    "category": "beer",
+    "title_uk": "Відкриття Проскурівського (Хмельницького) пивоварного заводу",
+    "title_en": "Opening of the Proskuriv (Khmelnytskyi) Brewery",
+    "fact_uk": "Збудований купцем Леоном Кляве завод працює понад століття й досі славиться класичним подільським світлим пивом.",
+    "fact_en": "Built by merchant Leon Klave, the Khmelnytskyi brewery has operated for over a century brewing regional classics."
+  },
+  {
+    "id": "beer-71",
+    "year": 1925,
+    "category": "beer",
+    "title_uk": "У Житомирі створюють першу в Україні дослідну станцію хмелярства",
+    "title_en": "Ukraine’s First Hop Research Station Founded in Zhytomyr",
+    "fact_uk": "Українські селекціонери вивели тут десятки унікальних сортів хмелю, зокрема знакові «Слов’янку», «Заграву» та «Клон 18».",
+    "fact_en": "Ukrainian agronomists bred dozens of signature hop cultivars here, including prized varieties like Slovyanka and Zahrava."
+  },
+  {
+    "id": "beer-72",
+    "year": 1988,
+    "category": "beer",
+    "title_uk": "Створення бренду «Чернігівське» до 1300-річчя Чернігова",
+    "title_en": "Creation of the Chernihivske Beer Brand for the City’s 1,300th Anniversary",
+    "fact_uk": "Рецепт розробили спеціально до ювілею стародавнього міста, але напій настільки полюбився українцям, що став національним флагманом.",
+    "fact_en": "Crafted for Chernihiv’s 1,300th anniversary celebration, the recipe proved so popular it became Ukraine’s top-selling beer."
+  },
+  {
+    "id": "beer-73",
+    "year": 1997,
+    "category": "beer",
+    "title_uk": "Відкриття першої ресторанної міні-броварні у незалежній Україні",
+    "title_en": "Opening of Independent Ukraine’s First Restaurant Microbrewery",
+    "fact_uk": "Гості вперше змогли бачити мідні варильні чани просто в залі й куштувати свіже нефільтроване пиво прямо з танка.",
+    "fact_en": "Guests could finally watch copper kettles right beside their tables and taste fresh unfiltered beer straight from the tank."
+  },
+  {
+    "id": "beer-74",
+    "year": 2016,
+    "category": "beer",
+    "title_uk": "У Києві проходить перший масштабний фестиваль Craft Beer Fest",
+    "title_en": "First Major Ukrainian Craft Beer Fest Held in Kyiv",
+    "fact_uk": "Десятки молодих українських броварень зібралися під одним дахом на ВДНГ, довівши, що в країні сформувалася власна крафтова сцена.",
+    "fact_en": "Dozens of independent Ukrainian breweries gathered under one roof at VDNG, cementing the nation’s thriving craft scene."
+  },
+  {
+    "id": "beer-75",
+    "year": 2022,
+    "category": "beer",
+    "title_uk": "Запуск міжнародної пивної ініціативи «Brew for Ukraine»",
+    "title_en": "Launch of the Global 'Brew for Ukraine' Solidarity Collaboration",
+    "fact_uk": "Понад 60 броварень у 20 країнах світу зварили сорти за відкритими рецептами українських пивоварів, спрямувавши кошти на гуманітарну допомогу.",
+    "fact_en": "Over 60 breweries across 20 countries brewed open-source Ukrainian recipes to raise humanitarian funds for Ukraine."
+  },
+  {
+    "id": "beer-76",
+    "year": 974,
+    "category": "beer",
+    "title_uk": "Бельгійські монастирі отримують перші королівські грамоти на варіння пива",
+    "title_en": "Belgian Monasteries Receive Early Royal Brewing Charters",
+    "fact_uk": "Право варити і продавати пиво біля бельгійських абатств заклало фундамент найрізноманітнішої пивної культури світу.",
+    "fact_en": "Early royal grants around Belgian abbeys laid the foundation for the world’s most diverse beer tradition."
+  },
+  {
+    "id": "beer-77",
+    "year": 1268,
+    "category": "beer",
+    "title_uk": "Король Людовик IX затверджує в Парижі перший статут гільдії пивоварів",
+    "title_en": "King Louis IX Approves Paris’s First Brewers’ Guild Statutes",
+    "fact_uk": "Документ детально регламентував склад напою та вимагав п’ятирічного навчання, перш ніж учень міг відкрити власну броварню.",
+    "fact_en": "The royal guild rules regulated ingredients and required five full years of apprenticeship before opening a brewhouse."
+  },
+  {
+    "id": "beer-78",
+    "year": 1366,
+    "category": "beer",
+    "title_uk": "У бельгійському Левені засновано броварню Den Hoorn — прародительку Stella Artois",
+    "title_en": "Den Hoorn Brewery Founded in Leuven — Ancestor of Stella Artois",
+    "fact_uk": "Саме число «1366» досі зображене на кожній пляшці Stella Artois на згадку про середньовічне коріння броварні.",
+    "fact_en": "The year 1366 still sits proudly on every bottle of Stella Artois in tribute to its medieval Leuven roots."
+  },
+  {
+    "id": "beer-79",
+    "year": 1378,
+    "category": "beer",
+    "title_uk": "Німецьке місто Айнбек прославляє міцний стиль пива «бок» по всій Європі",
+    "title_en": "German Town of Einbeck Exports Strong Bock Beer Across Europe",
+    "fact_uk": "Баварці вимовляли «Ainpöckisch Bier» як «Oanpock», звідки й народилася коротка назва стилю «бок» (козел) із рогатим символом на етикетках.",
+    "fact_en": "Bavarians slurred 'Einbeck beer' into 'ein Bock' (a billy goat), giving strong bock lagers their famous horned mascot."
+  },
+  {
+    "id": "beer-80",
+    "year": 1445,
+    "category": "beer",
+    "title_uk": "Перші хроніки про спонтанне пиво ламбік у долині Сенни біля Брюсселя",
+    "title_en": "Early Chronicles of Spontaneous Lambic Beer Near Brussels",
+    "fact_uk": "Сусло залишали просто неба у відкритих ваннах, щоб його збродили дикі дріжджі й бактерії з повітря регіону Пайоттенланд.",
+    "fact_en": "Brewers cooled wort in open rooftop vessels so wild yeasts drifting through the Pajottenland air could ferment it naturally."
+  },
+  {
+    "id": "beer-81",
+    "year": 1543,
+    "category": "beer",
+    "title_uk": "У Бамберзі фіксують традицію копченого на букових дровах пива (Rauchbier)",
+    "title_en": "Bamberg Records Its Beechwood-Smoked Beer Tradition (Rauchbier)",
+    "fact_uk": "Коли сушильні печі сушили солод над відкритим вогнем, майже все пиво мало димний присмак, але саме Бамберг зберіг цей стиль як делікатес.",
+    "fact_en": "Once all malt had a smoky touch from open fires, Bamberg preserved beechwood-smoked lager as a beloved specialty."
+  },
+  {
+    "id": "beer-82",
+    "year": 1675,
+    "category": "beer",
+    "title_uk": "Англійські пивовари починають сушити світлий солод на коксі без диму",
+    "title_en": "English Brewers Adopt Smokeless Coke Kilns for Pale Malt",
+    "fact_uk": "Чисте сушіння дало змогу вперше отримати світлий бурштиновий «пейл ель» без присмаку гару — прадіда сучасних IPA.",
+    "fact_en": "Smokeless coke kilns let maltsters produce clean golden malt for the first time, giving birth to true pale ales."
+  },
+  {
+    "id": "beer-83",
+    "year": 1760,
+    "category": "beer",
+    "title_uk": "Пивовари вперше починають використовувати термометр у варильному цеху",
+    "title_en": "Brewers Introduce the Thermometer to the Brewhouse",
+    "fact_uk": "Раніше температуру затору визначали «на палець» або по відображенню обличчя в парі — термометр зробив смак пива стабільним.",
+    "fact_en": "Before thermometers, brewers gauged mash heat with their bare thumb — precise measurement transformed batch consistency."
+  },
+  {
+    "id": "beer-84",
+    "year": 1784,
+    "category": "beer",
+    "title_uk": "Джон Річардсон впроваджує сахарометр (ареометр) для вимірювання сусла",
+    "title_en": "John Richardson Introduces the Saccharometer to Brewing",
+    "fact_uk": "Прилад дозволив точно рахувати екстрактивність солоду й майбутню міцність пива, перетворивши пивоваріння з магії на науку.",
+    "fact_en": "Measuring wort gravity let brewers predict alcohol strength accurately, turning brewing from guesswork into science."
+  },
+  {
+    "id": "beer-85",
+    "year": 1817,
+    "category": "beer",
+    "title_uk": "Деніел Вілер патентує барабан для обсмажування чорного солоду",
+    "title_en": "Daniel Wheeler Patents the Black Patent Malt Drum Roaster",
+    "fact_uk": "Обертова піч на кшталт кавового ростера дала насичений чорний колір і кавовий аромат — саме так народилися класичні сухі стаути.",
+    "fact_en": "Working like a giant coffee roaster, his drum created jet-black roasted malt and launched the iconic dry stout era."
+  },
+  {
+    "id": "beer-86",
+    "year": 1836,
+    "category": "beer",
+    "title_uk": "Монахи абатства Вестмалле у Бельгії варять перше трапістське пиво",
+    "title_en": "Westmalle Abbey Monks Brew the First Trappist Beer",
+    "fact_uk": "Саме тут пізніше створили еталонні бельгійські стилі Dubbel та Tripel, які копіюють крафтові броварні по всій планеті.",
+    "fact_en": "The abbey later pioneered the benchmark Belgian Dubbel and Tripel styles now emulated by craft brewers worldwide."
+  },
+  {
+    "id": "beer-87",
+    "year": 1841,
+    "category": "beer",
+    "title_uk": "Антон Дрегер у Відні створює знаменитий бурштиновий «віденський лагер»",
+    "title_en": "Anton Dreher Creates Amber Vienna Lager in Austria",
+    "fact_uk": "Поєднавши англійські технології сушіння солоду з баварським холодним бродінням, Дрегер подарував Європі м’який мідний лагер.",
+    "fact_en": "Combining English malting with Bavarian cold fermentation, Dreher created a smooth copper lager beloved from Vienna to Mexico."
+  },
+  {
+    "id": "beer-88",
+    "year": 1847,
+    "category": "beer",
+    "title_uk": "Якоб Крістіан Якобсен засновує у Копенгагені броварню Carlsberg",
+    "title_en": "J. C. Jacobsen Founds Carlsberg Brewery in Copenhagen",
+    "fact_uk": "Назву склали з імені його сина Карла та слова «берг» (пагорб), а при броварні відкрили лабораторію, яка змінила мікробіологію пива.",
+    "fact_en": "Named after his son Carl and the hill it stood on, Carlsberg’s lab later revolutionized yeast science for every brewer on Earth."
+  },
+  {
+    "id": "beer-89",
+    "year": 1864,
+    "category": "beer",
+    "title_uk": "Герард Адріан Хейнекен купує броварню в Амстердамі — старт Heineken",
+    "title_en": "Gerard Adriaan Heineken Buys His First Amsterdam Brewery",
+    "fact_uk": "22-річний підприємець зробив ставку на чистий лагер і власну «дріжджову культуру А», перетворивши локальну справу на світового гіганта.",
+    "fact_en": "At 22, Heineken pivoted to crisp bottom-fermented lager and a proprietary yeast strain that still powers the brand today."
+  },
+  {
+    "id": "beer-90",
+    "year": 1876,
+    "category": "beer",
+    "title_uk": "Адольфус Буш запускає у Сент-Луїсі американський лагер Budweiser",
+    "title_en": "Adolphus Busch Launches Budweiser Lager in St. Louis",
+    "fact_uk": "Завдяки пастеризації та власній мережі вагонів-рефрижераторів це пиво стало першим загальнонаціональним пивним брендом США.",
+    "fact_en": "Pairing pasteurization with a fleet of refrigerated railcars made it America’s very first coast-to-coast beer brand."
+  },
+  {
+    "id": "beer-91",
+    "year": 1895,
+    "category": "beer",
+    "title_uk": "Заснування чеської народної броварні Budějovický Budvar",
+    "title_en": "Founding of Czech National Brewery Budějovický Budvar",
+    "fact_uk": "Протягом понад століття чеська броварня і американський концерн ведуть одну з найдовших судових суперечок в історії за торгову марку «Budweiser».",
+    "fact_en": "Its historic name sparked a century-long international trademark rivalry over the word 'Budweiser' across dozens of nations."
+  },
+  {
+    "id": "beer-92",
+    "year": 1906,
+    "category": "beer",
+    "title_uk": "У Кельні офіційно закріплюють назву світлого гібридного пива «кельш»",
+    "title_en": "Cologne Officially Adopts the 'Kölsch' Beer Style Name",
+    "fact_uk": "Легке прозоре пиво подають виключно в тонких циліндричних склянках «штанге» по 0,2 л, а офіціанти автоматично ставлять новий келих, поки його не накрити бірдекелем.",
+    "fact_en": "Served in slim 0.2L glasses, servers keep bringing fresh refills until you place your coaster across the top of the glass."
+  },
+  {
+    "id": "beer-93",
+    "year": 1929,
+    "category": "beer",
+    "title_uk": "У Німеччині запускають промислове виробництво металевих пивних кегів",
+    "title_en": "Germany Pioneers Industrial Metal Beer Kegs",
+    "fact_uk": "Сталеві й алюмінієві кеги виявилися легшими, герметичнішими та простішими в митті за дубові бочки, що назавжди змінило роботу пабів.",
+    "fact_en": "Lighter, airtight, and far easier to sanitize than wooden casks, metal kegs transformed how draught beer is served worldwide."
+  },
+  {
+    "id": "beer-94",
+    "year": 1955,
+    "category": "beer",
+    "title_uk": "Броварня Guinness видає першу «Книгу рекордів Гіннеса»",
+    "title_en": "Guinness Publishes the Very First Guinness Book of Records",
+    "fact_uk": "Ідея виникла після суперечки на полюванні — директор броварні вирішив видати довідник для пабів, щоб гості могли швидко вирішувати будь-які парі за кухлем.",
+    "fact_en": "Conceived to settle friendly pub arguments over pints, the brewery’s free trivia guide quickly became a global bestseller."
+  },
+  {
+    "id": "beer-95",
+    "year": 1962,
+    "category": "beer",
+    "title_uk": "Поява першої пивної банки з вбудованим язичком для відкривання",
+    "title_en": "First Pull-Tab Self-Opening Beer Can Hits Shelves",
+    "fact_uk": "Винахідник Ермал Фрейз забув відкривачку на пікніку й придумав кільце на кришці — відтоді банки відкривалися голими руками за секунду.",
+    "fact_en": "After forgetting a can opener at a picnic, inventor Ermal Fraze engineered the pull-tab lid, ending the church-key era."
+  },
+  {
+    "id": "beer-96",
+    "year": 1966,
+    "category": "beer",
+    "title_uk": "П’єр Селіс відроджує стиль бельгійського білого пива Hoegaarden",
+    "title_en": "Pierre Celis Revives Belgian Witbier with Hoegaarden",
+    "fact_uk": "Коли остання місцева броварня закрилася, молочник Селіс позичив гроші у батька і врятував 400-річний рецепт пшеничного пива з коріандром та апельсиновою цедрою.",
+    "fact_en": "A local milkman revived a vanished 400-year-old wheat beer brewed with coriander and orange peel, sparking a global witbier comeback."
+  },
+  {
+    "id": "beer-97",
+    "year": 1972,
+    "category": "beer",
+    "title_uk": "У США виводять цитрусовий сорт хмелю Cascade — символ крафтового пива",
+    "title_en": "Release of Cascade Hops — The Signature Aroma of Craft Beer",
+    "fact_uk": "Його яскравий грейпфрутово-квітковий аромат став візитівкою американських пейл-елів та IPA по всьому світу.",
+    "fact_en": "Its bright grapefruit and floral punch defined the unmistakable flavor profile of American Pale Ales and modern IPAs."
+  },
+  {
+    "id": "beer-98",
+    "year": 1980,
+    "category": "beer",
+    "title_uk": "Кен Гроссман варить першу партію легендарного Sierra Nevada Pale Ale",
+    "title_en": "Ken Grossman Brews the First Sierra Nevada Pale Ale",
+    "fact_uk": "Броварня починалася зі саморобного обладнання з молочних танків у Каліфорнії, а її флагманський ель став еталоном крафтової індустрії.",
+    "fact_en": "Built from repurposed dairy tanks in California, Grossman’s flagship pale ale set the gold standard for modern craft brewing."
+  },
+  {
+    "id": "beer-99",
+    "year": 1997,
+    "category": "beer",
+    "title_uk": "Заснування Міжнародної трапістської асоціації та знаку справжності пива",
+    "title_en": "International Trappist Association Establishes Authentic Trappist Seal",
+    "fact_uk": "Шестикутний логотип гарантує: пиво зварене в стінах монастиря під наглядом ченців, а прибуток іде на благодійність та утримання обителі.",
+    "fact_en": "The hexagonal seal certifies beer brewed inside monastery walls under monastic supervision with profits supporting charity."
+  },
+  {
+    "id": "beer-100",
+    "year": 2016,
+    "category": "beer",
+    "title_uk": "ЮНЕСКО вносить бельгійську пивну культуру до світової спадщини людства",
+    "title_en": "UNESCO Inscribes Belgian Beer Culture as World Heritage",
+    "fact_uk": "Комітет відзначив понад 1500 унікальних сортів Бельгії, культуру підбору фірмового келиха під кожен стиль і живі традиції пивоваріння.",
+    "fact_en": "UNESCO recognized Belgium’s 1,500+ beer varieties, dedicated glassware traditions, and vibrant community brewing heritage."
+  },
+  {
     "id": "inv-01",
     "year": 800,
     "category": "inventions_facts",

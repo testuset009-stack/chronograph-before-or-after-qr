@@ -1,13 +1,21 @@
 // core data models for chronograph qr arcade
-// shared across server, tv cabinet, phone, and admin
-export type Language = 'uk' | 'en';
+// shared across server, tv, phone, and admin
+export type Language = 'uk';
 
-export type PackId =
-| 'all'
+export type CardCategory =
 | 'dnipro'
 | 'beer'
 | 'inventions_facts'
 | 'custom';
+
+export const ALL_CARD_CATEGORIES: CardCategory[] = [
+'dnipro',
+'beer',
+'inventions_facts',
+'custom'
+];
+
+export type PackId = 'all' | CardCategory;
 
 export type ArcadeStatus =
 | 'ATTRACT'
@@ -49,7 +57,7 @@ title_en: string;
 year: number;
 fact_uk: string;
 fact_en: string;
-category: Exclude<PackId, 'all'>;
+category: CardCategory;
 isCustom?: boolean;
 }
 
@@ -143,14 +151,14 @@ totalSeconds: number;
 
 export interface ArcadeSettings {
 lang: Language;
-pack: PackId;
-prioritizeCustom: boolean;
+enabledPacks: CardCategory[];
 soundMuted: boolean;
 turnTimerSec: number;
 afkTimeoutSec: number;
 afkCountdownSec: number;
 resultsReturnSec: number;
 publicBaseUrl: string;
+syncPackUrl: string;
 }
 
 export interface ArcadeState {
@@ -168,6 +176,7 @@ cardsPlayed: number;
 targetCards: number;
 overtimeStage: OvertimeStage;
 turnSecondsLeft: number;
+decisionSecondsLeft: number;
 turnStartedAt: number;
 streak: number;
 roundBank: number;
@@ -282,8 +291,17 @@ type: 'import_custom_cards';
 rawText: string;
 }
 | {
+type: 'merge_synced_cards';
+cards: ChronoEvent[];
+}
+| {
 type: 'delete_custom_card';
 id: string;
+}
+| {
+type: 'rename_leaderboard_entry';
+id: string;
+name: string;
 }
 | {
 type: 'delete_leaderboard_entry';

@@ -2,8 +2,10 @@
 // handles solo 15-card bank, sync 1v1 duel, top-15 records, and afk
 import { BUILTIN_EVENTS } from './packs';
 import {
+ALL_CARD_CATEGORIES,
 ArcadePlayer,
 ArcadeState,
+CardCategory,
 ChronoEvent,
 DuelPlayerOutcome,
 EngineAction,
@@ -221,24 +223,47 @@ return a.durationSec - b.durationSec;
 .slice(0, MAX_LEADERBOARD);
 }
 
-// pick playable cards based on admin pack setting
-// falls back to full built-in deck if custom pack is empty
+// clean multi-select pack array and keep at least one pack
+// falls back to all packs when input is missing or empty
+export function cleanEnabledPacks(
+raw: unknown
+): CardCategory[] {
+if (!Array.isArray(raw)) {
+return [...ALL_CARD_CATEGORIES];
+}
+const allowed = new Set<string>(ALL_CARD_CATEGORIES);
+const unique = Array.from(
+new Set(
+raw.filter(
+(x): x is CardCategory =>
+typeof x === 'string' && allowed.has(x)
+)
+)
+);
+return unique.length > 0
+? unique
+: [...ALL_CARD_CATEGORIES];
+}
+
+// pick playable cards from checked admin packs
+// custom/synced cards override built-in ids when matching
 export function getAvailablePool(
 state: Pick<ArcadeState, 'customCards' | 'settings'>
 ): ChronoEvent[] {
-const pack = state.settings.pack;
-if (pack === 'custom') {
-return state.customCards.length > 0
-? state.customCards
-: BUILTIN_EVENTS;
-}
-if (pack === 'all') {
-return [...state.customCards, ...BUILTIN_EVENTS];
-}
-const filtered = BUILTIN_EVENTS.filter(
-(e) => e.category === pack
+const enabled = new Set<CardCategory>(
+cleanEnabledPacks(state.settings.enabledPacks)
 );
-return [...state.customCards, ...filtered];
+const merged = new Map<string, ChronoEvent>();
+for (const c of BUILTIN_EVENTS) {
+merged.set(c.id, c);
+}
+for (const c of state.customCards) {
+merged.set(c.id, c);
+}
+const pool = Array.from(merged.values()).filter((c) =>
+enabled.has(c.category)
+);
+return pool.length > 0 ? pool : BUILTIN_EVENTS;
 }
 
 // draw next card prioritizing unseen cards for active players
@@ -280,23 +305,6 @@ const freshForPlayer = candidates.filter(
 );
 const preferred =
 freshForPlayer.length > 0 ? freshForPlayer : candidates;
-
-// mix admin custom cards early when prioritized
-if (
-!isAnchor &&
-state.settings.prioritizeCustom &&
-state.customCards.length > 0
-) {
-const customFresh = preferred.filter((c) => c.isCustom);
-if (customFresh.length > 0 && rng() < 0.45) {
-const pick =
-customFresh[Math.floor(rng() * customFresh.length)];
-return {
-card: pick,
-usedIds: [...nextUsed, pick.id]
-};
-}
-}
 
 // anchor prefers familiar years 1700-2016 for wide 800-2026 deck
 if (isAnchor) {
@@ -399,6 +407,7 @@ cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: DEFAULT_TURN_TIMER_SEC,
+decisionSecondsLeft: DEFAULT_TURN_TIMER_SEC,
 turnStartedAt: now,
 streak: 0,
 roundBank: 0,
@@ -421,14 +430,14 @@ recentNames: [],
 customCards: [],
 settings: {
 lang: 'uk',
-pack: 'all',
-prioritizeCustom: true,
+enabledPacks: [...ALL_CARD_CATEGORIES],
 soundMuted: false,
 turnTimerSec: DEFAULT_TURN_TIMER_SEC,
 afkTimeoutSec: 180,
 afkCountdownSec: 15,
 resultsReturnSec: 12,
-publicBaseUrl: ''
+publicBaseUrl: '',
+syncPackUrl: ''
 },
 soundCue: 'none',
 soundSeq: 0
@@ -549,6 +558,7 @@ cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: base.settings.turnTimerSec,
+decisionSecondsLeft: base.settings.turnTimerSec,
 turnStartedAt: action.now,
 streak: 0,
 roundBank: 0,
@@ -615,6 +625,7 @@ cardsPlayed: 0,
 targetCards: SOLO_MAX_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: base.settings.turnTimerSec,
+decisionSecondsLeft: base.settings.turnTimerSec,
 turnStartedAt: action.now,
 streak: 0,
 roundBank: 0,
@@ -730,6 +741,7 @@ cardsPlayed: 0,
 targetCards: DUEL_BASE_CARDS,
 overtimeStage: 'none',
 turnSecondsLeft: base.settings.turnTimerSec,
+decisionSecondsLeft: base.settings.turnTimerSec,
 turnStartedAt: action.now,
 usedIds: firstCard.usedIds,
 duelReveal: null,
@@ -772,20 +784,30 @@ totalSeconds: base.settings.afkCountdownSec
 }
 
 if (action.type === 'set_turn_timer') {
-if (
-base.status !== 'PLAYING' ||
-base.phase !== 'PLACING'
-) {
+if (base.status !== 'PLAYING') {
 return prev;
 }
 const clamped = Math.max(
 1,
 Math.min(60, Math.round(action.seconds))
 );
+if (base.phase === 'PLACING') {
 return {
 ...base,
 turnSecondsLeft: clamped
 };
+}
+if (
+base.mode === 'solo' &&
+(base.phase === 'RESULT_SOLO_WIN' ||
+base.phase === 'RESULT_SOLO_LOSS')
+) {
+return {
+...base,
+decisionSecondsLeft: clamped
+};
+}
+return prev;
 }
 
 if (action.type === 'select_slot') {
@@ -927,6 +949,7 @@ return withSound(
 {
 ...clearAfk(base, action.now),
 phase: 'RESULT_SOLO_WIN',
+decisionSecondsLeft: base.settings.turnTimerSec,
 players: [nextPlayer],
 timeline: nextTimeline,
 lastResolvedCard: card,
@@ -966,6 +989,7 @@ return withSound(
 {
 ...clearAfk(base, action.now),
 phase: 'RESULT_SOLO_LOSS',
+decisionSecondsLeft: base.settings.turnTimerSec,
 players: [nextPlayer],
 timeline: nextTimeline,
 lastResolvedCard: card,
@@ -1177,6 +1201,7 @@ timeline: nextTimeline,
 currentCard: draw.card,
 usedIds: draw.usedIds,
 turnSecondsLeft: afterBank.settings.turnTimerSec,
+decisionSecondsLeft: afterBank.settings.turnTimerSec,
 turnStartedAt: action.now,
 soloReveal: null
 },
@@ -1227,6 +1252,7 @@ timeline: nextTimeline,
 currentCard: draw.card,
 usedIds: draw.usedIds,
 turnSecondsLeft: base.settings.turnTimerSec,
+decisionSecondsLeft: base.settings.turnTimerSec,
 turnStartedAt: action.now,
 soloReveal: null
 },
@@ -1461,6 +1487,7 @@ return withSound(
 ...base,
 phase: 'RESULT_SOLO_LOSS',
 turnSecondsLeft: 0,
+decisionSecondsLeft: base.settings.turnTimerSec,
 players: [nextPlayer],
 timeline: nextTimeline,
 lastResolvedCard: card,
@@ -1565,6 +1592,84 @@ outcomes
 'timeup'
 );
 }
+
+// 25-second decision countdown after solo reveal
+// auto-banks active chain at zero and advances cleanly
+if (
+base.status === 'PLAYING' &&
+base.mode === 'solo' &&
+(base.phase === 'RESULT_SOLO_WIN' ||
+base.phase === 'RESULT_SOLO_LOSS')
+) {
+const left = base.decisionSecondsLeft - 1;
+if (left > 0) {
+return withSound(
+{
+...base,
+decisionSecondsLeft: left
+},
+left <= 5 ? 'tick' : 'none'
+);
+}
+
+const p = base.players[0];
+if (!p) return prev;
+const shouldBank =
+base.phase === 'RESULT_SOLO_WIN' &&
+base.roundBank > 0;
+const nextPlayer: ArcadePlayer = shouldBank
+? {
+...p,
+score: p.score + base.roundBank,
+selectedSlot: null,
+lockedIn: false,
+answeredAt: null
+}
+: {
+...p,
+selectedSlot: null,
+lockedIn: false,
+answeredAt: null
+};
+const settled: ArcadeState = {
+...base,
+players: [nextPlayer],
+roundBank: 0,
+streak: 0
+};
+
+if (settled.cardsPlayed >= settled.targetCards) {
+return finalizeSoloRun(settled, action.now);
+}
+
+const anchorEvent =
+settled.lastResolvedCard ||
+settled.timeline[0]?.event;
+const nextTimeline: TimelineCard[] = anchorEvent
+? [{ event: anchorEvent, isAnchor: true }]
+: [];
+const draw = drawNextCard(
+{ ...settled, timeline: nextTimeline },
+[],
+false,
+rng
+);
+
+return withSound(
+{
+...settled,
+phase: 'PLACING',
+timeline: nextTimeline,
+currentCard: draw.card,
+usedIds: draw.usedIds,
+turnSecondsLeft: settled.settings.turnTimerSec,
+decisionSecondsLeft: settled.settings.turnTimerSec,
+turnStartedAt: action.now,
+soloReveal: null
+},
+shouldBank ? 'bank' : 'slot'
+);
+}
 }
 
 return prev;
@@ -1579,6 +1684,18 @@ return {
 ...base,
 settings: {
 ...nextSettings,
+lang: 'uk',
+enabledPacks: cleanEnabledPacks(
+nextSettings.enabledPacks
+),
+syncPackUrl:
+typeof nextSettings.syncPackUrl === 'string'
+? nextSettings.syncPackUrl.trim().slice(0, 300)
+: base.settings.syncPackUrl,
+publicBaseUrl:
+typeof nextSettings.publicBaseUrl === 'string'
+? nextSettings.publicBaseUrl.trim().slice(0, 200)
+: base.settings.publicBaseUrl,
 turnTimerSec: Math.max(
 10,
 Math.min(60, Math.round(nextSettings.turnTimerSec))
@@ -1636,12 +1753,56 @@ customCards: [...imported, ...base.customCards]
 };
 }
 
+if (action.type === 'merge_synced_cards') {
+if (!Array.isArray(action.cards) || action.cards.length === 0) {
+return prev;
+}
+const byId = new Map<string, ChronoEvent>();
+for (const c of base.customCards) {
+byId.set(c.id, c);
+}
+for (const c of action.cards) {
+if (
+!c ||
+!c.id ||
+!Number.isFinite(c.year) ||
+c.year < 800 ||
+c.year > 2026 ||
+!c.title_uk.trim()
+) {
+continue;
+}
+byId.set(c.id, { ...c, isCustom: true });
+}
+return {
+...base,
+customCards: Array.from(byId.values())
+};
+}
+
 if (action.type === 'delete_custom_card') {
 return {
 ...base,
 customCards: base.customCards.filter(
 (c) => c.id !== action.id
 )
+};
+}
+
+if (action.type === 'rename_leaderboard_entry') {
+const clean = cleanPlayerName(action.name);
+let changed = false;
+const nextBoard = base.leaderboard.map((e) => {
+if (e.id === action.id) {
+changed = true;
+return { ...e, name: clean };
+}
+return e;
+});
+if (!changed) return prev;
+return {
+...base,
+leaderboard: nextBoard
 };
 }
 

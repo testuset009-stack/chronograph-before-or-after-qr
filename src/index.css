@@ -3,8 +3,8 @@
 /* set base fonts and dark studio tone */
 /* keeps tv and phone crisp on all screens */
 :root {
---font-display: 'Fraunces', Georgia, serif;
---font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+--font-display: 'Playfair Display', Georgia, serif;
+--font-sans: 'Inter', system-ui, sans-serif;
 --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 

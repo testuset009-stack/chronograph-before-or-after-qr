@@ -1,24 +1,34 @@
 // authoritative steampunk qr arcade cabinet server
 // manages rotating qr tokens, seat auth, afk watchdog, and pin admin
 import crypto from 'crypto';
+import dns from 'dns/promises';
 import express, { Request, Response, NextFunction } from 'express';
 import http from 'http';
+import net from 'net';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
 applyArcadeAction,
+cleanEnabledPacks,
 cleanPlayerName,
 createInitialArcadeState,
 sortAndCapLeaderboard
 } from './src/game/engine';
-import { ArcadeMode, ArcadeState, EngineAction } from './src/game/types';
+import {
+ALL_CARD_CATEGORIES,
+ArcadeMode,
+ArcadeState,
+CardCategory,
+EngineAction
+} from './src/game/types';
 import {
 readJsonSafe,
 resolveDataDir,
 writeJsonAtomic
 } from './src/utils/atomicStore';
+import { unsealCardPack } from './src/utils/packCrypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -187,6 +197,22 @@ all.push(...ids);
 return Array.from(new Set(all));
 }
 
+// migrate legacy single pack setting into multi-select array
+// keeps older arcade-state.json files working after upgrade
+function migrateEnabledPacks(
+rawSettings: Record<string, unknown> | undefined
+): CardCategory[] {
+if (!rawSettings) return [...ALL_CARD_CATEGORIES];
+if (Array.isArray(rawSettings.enabledPacks)) {
+return cleanEnabledPacks(rawSettings.enabledPacks);
+}
+const legacy = rawSettings.pack;
+if (typeof legacy === 'string' && legacy !== 'all') {
+return cleanEnabledPacks([legacy]);
+}
+return [...ALL_CARD_CATEGORIES];
+}
+
 // load persisted top-15 leaderboard, custom cards, and settings
 // always boots cleanly into ATTRACT with fresh rotated qr tokens
 function loadArcadeState(): ArcadeState {
@@ -198,6 +224,9 @@ Date.now()
 fresh.recentNames = playersDb.recentNames;
 const raw = readJsonSafe<Partial<ArcadeState>>(STATE_FILE);
 if (raw && typeof raw === 'object') {
+const rawSettings = raw.settings as
+| Record<string, unknown>
+| undefined;
 return {
 ...fresh,
 leaderboard: Array.isArray(raw.leaderboard)
@@ -208,12 +237,128 @@ customCards: Array.isArray(raw.customCards)
 : [],
 settings: {
 ...fresh.settings,
-...(raw.settings || {})
+...(raw.settings || {}),
+lang: 'uk',
+enabledPacks: migrateEnabledPacks(rawSettings),
+syncPackUrl:
+typeof rawSettings?.syncPackUrl === 'string'
+? rawSettings.syncPackUrl.trim()
+: ''
 },
 recentNames: playersDb.recentNames
 };
 }
 return fresh;
+}
+
+// block loopback, lan, link-local, and metadata ip addresses
+// protects server-side pack fetch from ssrf attacks
+function isBlockedIp(addr: string): boolean {
+const lower = addr.trim().toLowerCase();
+if (lower.startsWith('::ffff:')) {
+return isBlockedIp(lower.slice(7));
+}
+if (net.isIPv4(lower)) {
+const parts = lower.split('.').map(Number);
+if (parts.length !== 4 || parts.some(Number.isNaN)) {
+return true;
+}
+const [a, b] = parts;
+if (a === 0 || a === 10 || a === 127) return true;
+if (a === 169 && b === 254) return true;
+if (a === 172 && b >= 16 && b <= 31) return true;
+if (a === 192 && b === 168) return true;
+if (a === 100 && b >= 64 && b <= 127) return true;
+if (a >= 224) return true;
+return false;
+}
+if (net.isIPv6(lower)) {
+if (lower === '::' || lower === '::1') return true;
+if (lower.startsWith('fc') || lower.startsWith('fd')) {
+return true;
+}
+if (/^fe[89ab]/.test(lower)) return true;
+if (lower.startsWith('ff')) return true;
+return false;
+}
+return true;
+}
+
+// check remote pack url is public https and resolves outside lan
+// blocks redirects and local hosts before making any network call
+async function assertSafeHttpsUrl(
+rawUrl: string
+): Promise<URL> {
+let parsed: URL;
+try {
+parsed = new URL(rawUrl.trim());
+} catch {
+throw new Error('Невірний формат посилання');
+}
+if (parsed.protocol !== 'https:') {
+throw new Error('Дозволено лише HTTPS-посилання');
+}
+if (parsed.username || parsed.password) {
+throw new Error('Посилання не повинно містити логін/пароль');
+}
+const host = parsed.hostname.toLowerCase();
+if (
+!host ||
+host === 'localhost' ||
+host.endsWith('.local') ||
+host.endsWith('.internal')
+) {
+throw new Error('Локальні адреси заборонені');
+}
+if (net.isIP(host)) {
+if (isBlockedIp(host)) {
+throw new Error('Приватні IP-адреси заборонені');
+}
+return parsed;
+}
+const records = await dns.lookup(host, {
+all: true,
+verbatim: true
+});
+if (!records.length) {
+throw new Error('Не вдалося знайти домен');
+}
+for (const rec of records) {
+if (isBlockedIp(rec.address)) {
+throw new Error('Домен веде на приватну адресу');
+}
+}
+return parsed;
+}
+
+// read fetch body with strict 2mb byte cap
+// stops oversized responses from eating android tv memory
+async function readBoundedText(
+res: globalThis.Response,
+maxBytes = 2 * 1024 * 1024
+): Promise<string> {
+if (!res.body) {
+const txt = await res.text();
+if (Buffer.byteLength(txt, 'utf8') > maxBytes) {
+throw new Error('Файл занадто великий (> 2 МБ)');
+}
+return txt;
+}
+const reader = res.body.getReader();
+const chunks: Uint8Array[] = [];
+let total = 0;
+while (true) {
+const { done, value } = await reader.read();
+if (done) break;
+if (!value) continue;
+total += value.byteLength;
+if (total > maxBytes) {
+await reader.cancel().catch(() => {});
+throw new Error('Файл занадто великий (> 2 МБ)');
+}
+chunks.push(value);
+}
+return Buffer.concat(chunks).toString('utf8');
 }
 
 function saveArcadeState(state: ArcadeState): void {
@@ -383,7 +528,9 @@ arcadeState.status === 'RESULTS' ||
 action.type === 'update_settings' ||
 action.type === 'add_custom_card' ||
 action.type === 'import_custom_cards' ||
+action.type === 'merge_synced_cards' ||
 action.type === 'delete_custom_card' ||
+action.type === 'rename_leaderboard_entry' ||
 action.type === 'delete_leaderboard_entry' ||
 action.type === 'clear_leaderboard' ||
 action.type === 'seed_demo_leaderboard'
@@ -760,13 +907,17 @@ state: updated
 });
 });
 
-// admin pin status (never exposes pin or hash)
+// admin pin status (never exposes pin, hash, or sync key)
 app.get('/api/admin/status', (_req, res) => {
 const usingEnvPin = Boolean(getEnvPin());
 const hasStored = Boolean(loadStoredAdminPin());
+const hasEnvPackKey = Boolean(
+(process.env.PACK_SYNC_KEY || '').trim()
+);
 res.json({
 needsSetup: !usingEnvPin && !hasStored,
-usingEnvPin
+usingEnvPin,
+hasEnvPackKey
 });
 });
 
@@ -880,6 +1031,12 @@ updated = dispatchArcade({
 type: 'delete_custom_card',
 id: String(body.id || '')
 });
+} else if (type === 'rename_leaderboard_entry') {
+updated = dispatchArcade({
+type: 'rename_leaderboard_entry',
+id: String(body.id || ''),
+name: String(body.name || '')
+});
 } else if (type === 'delete_leaderboard_entry') {
 updated = dispatchArcade({
 type: 'delete_leaderboard_entry',
@@ -895,6 +1052,123 @@ return;
 }
 
 res.json({ ok: true, state: updated });
+});
+
+// fetch and decrypt remote .cfpx pack from owner website
+// validates public https url, unseals aes-gcm, and merges by id
+app.post('/api/admin/sync-packs', requireAdminAuth, async (req, res) => {
+const body = req.body as {
+url?: unknown;
+passphrase?: unknown;
+};
+const rawUrl =
+typeof body?.url === 'string' && body.url.trim()
+? body.url.trim()
+: arcadeState.settings.syncPackUrl;
+const keyStr =
+typeof body?.passphrase === 'string' &&
+body.passphrase.trim()
+? body.passphrase.trim()
+: (process.env.PACK_SYNC_KEY || '').trim();
+
+if (!rawUrl) {
+res.status(400).json({
+ok: false,
+error: 'Вкажіть HTTPS-посилання на файл .cfpx'
+});
+return;
+}
+if (!keyStr) {
+res.status(400).json({
+ok: false,
+error: 'Вкажіть ключ розшифровки або задайте PACK_SYNC_KEY'
+});
+return;
+}
+
+let safeUrl: URL;
+try {
+safeUrl = await assertSafeHttpsUrl(rawUrl);
+} catch (err) {
+res.status(400).json({
+ok: false,
+error:
+err instanceof Error ? err.message : 'Недопустима адреса'
+});
+return;
+}
+
+let rawPack = '';
+try {
+const upstream = await fetch(safeUrl.toString(), {
+method: 'GET',
+redirect: 'error',
+signal: AbortSignal.timeout(8000),
+headers: {
+Accept: 'text/plain, application/octet-stream'
+}
+});
+if (!upstream.ok) {
+res.status(502).json({
+ok: false,
+error: `Сервер повернув помилку HTTP ${upstream.status}`
+});
+return;
+}
+rawPack = await readBoundedText(upstream);
+} catch (err) {
+res.status(502).json({
+ok: false,
+error:
+err instanceof Error
+? `Не вдалося завантажити пакет: ${err.message}`
+: 'Помилка мережі при завантаженні'
+});
+return;
+}
+
+let cards;
+try {
+cards = unsealCardPack(rawPack, keyStr);
+} catch (err) {
+res.status(400).json({
+ok: false,
+error:
+err instanceof Error
+? err.message
+: 'Не вдалося розшифрувати пакет'
+});
+return;
+}
+
+const existingIds = new Set(
+arcadeState.customCards.map((c) => c.id)
+);
+let added = 0;
+let updatedCount = 0;
+for (const c of cards) {
+if (existingIds.has(c.id)) updatedCount++;
+else added++;
+}
+
+if (rawUrl !== arcadeState.settings.syncPackUrl) {
+dispatchArcade({
+type: 'update_settings',
+patch: { syncPackUrl: rawUrl }
+});
+}
+const nextState = dispatchArcade({
+type: 'merge_synced_cards',
+cards
+});
+
+res.json({
+ok: true,
+added,
+updated: updatedCount,
+totalCustom: nextState.customCards.length,
+state: nextState
+});
 });
 
 async function startServer(): Promise<void> {

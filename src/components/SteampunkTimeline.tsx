@@ -214,9 +214,7 @@ className={`mt-2 line-clamp-3 font-semibold leading-snug text-[#F3E8DC] ${
 compact ? 'text-sm' : 'text-base'
 }`}
 >
-{lang === 'en'
-? cardAfter.event.title_en
-: cardAfter.event.title_uk}
+{cardAfter.event.title_uk}
 </p>
 </div>
 )}

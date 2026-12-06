@@ -204,16 +204,25 @@ let active = true;
 let ws: WebSocket | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-// fetch detected lan ip so tv qr codes work on local wifi
+// refresh detected lan ip on boot, reconnect, and every 10s
+// ensures android tv updates qr codes once wi-fi comes online
+function fetchNetwork(): void {
 fetch('/api/network')
 .then((r) => (r.ok ? r.json() : null))
 .then((data) => {
 if (!active || !data) return;
 if (typeof data.lanOrigin === 'string') {
-setLanOrigin(data.lanOrigin);
+setLanOrigin((prev) =>
+prev === data.lanOrigin ? prev : data.lanOrigin
+);
 }
 })
 .catch(() => {});
+}
+
+fetchNetwork();
+window.addEventListener('online', fetchNetwork);
+const netPoll = setInterval(fetchNetwork, 10000);
 
 async function fetchSnapshot(): Promise<void> {
 try {
@@ -275,6 +284,8 @@ fetchSnapshot();
 return () => {
 active = false;
 clearInterval(poll);
+clearInterval(netPoll);
+window.removeEventListener('online', fetchNetwork);
 if (retryTimer) clearTimeout(retryTimer);
 if (ws) ws.close();
 };

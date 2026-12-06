@@ -1,8 +1,13 @@
 // pin-protected steampunk /admin cabinet settings panel
 // holds admin bearer token strictly in react memory
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { getCopy } from '../game/i18n';
-import { ArcadeState, Language, PackId } from '../game/types';
+import { BUILTIN_EVENTS } from '../game/packs';
+import {
+ALL_CARD_CATEGORIES,
+ArcadeState,
+CardCategory
+} from '../game/types';
 import { PurpleFoxMark } from './FoxLogo';
 
 interface AdminViewProps {
@@ -16,6 +21,7 @@ const t = getCopy(state.settings.lang);
 
 const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
 const [usingEnvPin, setUsingEnvPin] = useState(false);
+const [hasEnvPackKey, setHasEnvPackKey] = useState(false);
 const [authToken, setAuthToken] = useState<string | null>(null);
 const [pinInput, setPinInput] = useState('');
 const [pinConfirm, setPinConfirm] = useState('');
@@ -24,9 +30,10 @@ const [authErr, setAuthErr] = useState('');
 const [tab, setTab] = useState<AdminTab>('settings');
 const [savedNote, setSavedNote] = useState('');
 
-// local form buffers for settings
-const [langVal, setLangVal] = useState<Language>(state.settings.lang);
-const [packVal, setPackVal] = useState<PackId>(state.settings.pack);
+// local form buffers for settings (ukrainian only, multi-pack)
+const [enabledPacks, setEnabledPacks] = useState<CardCategory[]>(
+state.settings.enabledPacks || ALL_CARD_CATEGORIES
+);
 const [afkTimeout, setAfkTimeout] = useState(
 state.settings.afkTimeoutSec
 );
@@ -42,20 +49,48 @@ state.settings.publicBaseUrl
 const [soundMuted, setSoundMuted] = useState(
 state.settings.soundMuted
 );
-const [prioCustom, setPrioCustom] = useState(
-state.settings.prioritizeCustom
-);
 
-// custom card inputs
+// top-15 inline rename and two-step clear confirmation
+const [confirmClear, setConfirmClear] = useState(false);
+const [editingId, setEditingId] = useState<string | null>(null);
+const [editingName, setEditingName] = useState('');
+
+// custom card inputs and remote encrypted sync
 const [cardYear, setCardYear] = useState('2007');
 const [cardTitle, setCardTitle] = useState('');
 const [cardFact, setCardFact] = useState('');
 const [bulkText, setBulkText] = useState('');
+const [syncUrl, setSyncUrl] = useState(
+state.settings.syncPackUrl || ''
+);
+const [syncKey, setSyncKey] = useState('');
+const [syncBusy, setSyncBusy] = useState(false);
+const [syncMsg, setSyncMsg] = useState<{
+ok: boolean;
+text: string;
+} | null>(null);
 
 // change pin inputs
 const [curPin, setCurPin] = useState('');
 const [nextPin, setNextPin] = useState('');
 const [pinMsg, setPinMsg] = useState('');
+
+// live card counts per pack combining built-in and synced cards
+const packCounts = useMemo(() => {
+const byId = new Map<string, CardCategory>();
+for (const c of BUILTIN_EVENTS) byId.set(c.id, c.category);
+for (const c of state.customCards) byId.set(c.id, c.category);
+const counts: Record<CardCategory, number> = {
+dnipro: 0,
+beer: 0,
+inventions_facts: 0,
+custom: 0
+};
+for (const cat of byId.values()) {
+counts[cat] = (counts[cat] || 0) + 1;
+}
+return counts;
+}, [state.customCards]);
 
 useEffect(() => {
 fetch('/api/admin/status')
@@ -63,30 +98,45 @@ fetch('/api/admin/status')
 .then((d) => {
 setNeedsSetup(Boolean(d.needsSetup));
 setUsingEnvPin(Boolean(d.usingEnvPin));
+setHasEnvPackKey(Boolean(d.hasEnvPackKey));
 })
 .catch(() => setNeedsSetup(false));
 }, []);
 
 useEffect(() => {
-setLangVal(state.settings.lang);
-setPackVal(state.settings.pack);
+setEnabledPacks(
+state.settings.enabledPacks || ALL_CARD_CATEGORIES
+);
 setAfkTimeout(state.settings.afkTimeoutSec);
 setAfkWarn(state.settings.afkCountdownSec);
 setResultsSec(state.settings.resultsReturnSec);
 setPublicUrl(state.settings.publicBaseUrl);
 setSoundMuted(state.settings.soundMuted);
-setPrioCustom(state.settings.prioritizeCustom);
+if (state.settings.syncPackUrl) {
+setSyncUrl((cur) => cur || state.settings.syncPackUrl);
+}
 }, [state.settings]);
+
+function togglePack(cat: CardCategory): void {
+setEnabledPacks((prev) => {
+const exists = prev.includes(cat);
+if (exists) {
+if (prev.length <= 1) return prev;
+return prev.filter((x) => x !== cat);
+}
+return [...prev, cat];
+});
+}
 
 async function handleBootstrap(e: FormEvent): Promise<void> {
 e.preventDefault();
 setAuthErr('');
 if (!/^\d{4,8}$/.test(pinInput)) {
-setAuthErr('4–8 digits required');
+setAuthErr('Потрібно 4–8 цифр');
 return;
 }
 if (pinInput !== pinConfirm) {
-setAuthErr('PIN mismatch');
+setAuthErr('PIN-коди не збігаються');
 return;
 }
 const res = await fetch('/api/admin/bootstrap', {
@@ -96,7 +146,7 @@ body: JSON.stringify({ pin: pinInput })
 });
 const data = await res.json();
 if (!res.ok || !data.token) {
-setAuthErr(data.error || 'Setup failed');
+setAuthErr(data.error || 'Помилка збереження');
 return;
 }
 setNeedsSetup(false);
@@ -115,7 +165,7 @@ body: JSON.stringify({ pin: pinInput })
 });
 const data = await res.json();
 if (!res.ok || !data.token) {
-setAuthErr(data.error || 'Invalid PIN');
+setAuthErr(data.error || 'Невірний PIN');
 return;
 }
 setAuthToken(data.token);
@@ -156,19 +206,38 @@ e.preventDefault();
 const ok = await adminCall({
 type: 'update_settings',
 patch: {
-lang: langVal,
-pack: packVal,
+enabledPacks,
 afkTimeoutSec: Number(afkTimeout),
 afkCountdownSec: Number(afkWarn),
 resultsReturnSec: Number(resultsSec),
 publicBaseUrl: publicUrl.trim(),
-soundMuted,
-prioritizeCustom: prioCustom
+soundMuted
 }
 });
 if (ok) {
 setSavedNote(t.adminSavedOk);
 setTimeout(() => setSavedNote(''), 2000);
+}
+}
+
+async function handleSaveRename(id: string): Promise<void> {
+const trimmed = editingName.trim();
+if (!trimmed) return;
+const ok = await adminCall({
+type: 'rename_leaderboard_entry',
+id,
+name: trimmed
+});
+if (ok) {
+setEditingId(null);
+setEditingName('');
+}
+}
+
+async function handleConfirmClearRecords(): Promise<void> {
+const ok = await adminCall({ type: 'clear_leaderboard' });
+if (ok) {
+setConfirmClear(false);
 }
 }
 
@@ -196,6 +265,52 @@ rawText: bulkText
 if (ok) setBulkText('');
 }
 
+// pull sealed .cfpx pack from owner website via backend proxy
+// decrypts on server and merges cards into customCards by id
+async function handleRemoteSync(e: FormEvent): Promise<void> {
+e.preventDefault();
+if (!authToken || syncBusy) return;
+setSyncBusy(true);
+setSyncMsg(null);
+try {
+const res = await fetch('/api/admin/sync-packs', {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+Authorization: `Bearer ${authToken}`
+},
+body: JSON.stringify({
+url: syncUrl.trim(),
+passphrase: syncKey.trim()
+})
+});
+if (res.status === 401) {
+setAuthToken(null);
+return;
+}
+const data = await res.json();
+if (!res.ok || !data.ok) {
+setSyncMsg({
+ok: false,
+text: data.error || 'Не вдалося синхронізувати'
+});
+} else {
+setSyncMsg({
+ok: true,
+text: `Готово: +${data.added} нових, оновлено ${data.updated}`
+});
+setSyncKey('');
+}
+} catch {
+setSyncMsg({
+ok: false,
+text: 'Немає з’єднання з сервером автомата'
+});
+} finally {
+setSyncBusy(false);
+}
+}
+
 async function handleChangePin(e: FormEvent): Promise<void> {
 e.preventDefault();
 setPinMsg('');
@@ -210,7 +325,7 @@ body: JSON.stringify({ currentPin: curPin, newPin: nextPin })
 });
 const data = await res.json();
 if (!res.ok) {
-setPinMsg(data.error || 'Error');
+setPinMsg(data.error || 'Помилка');
 return;
 }
 if (data.token) setAuthToken(data.token);
@@ -218,6 +333,13 @@ setCurPin('');
 setNextPin('');
 setPinMsg(t.adminSavedOk);
 }
+
+const packOptions: { id: CardCategory; label: string }[] = [
+{ id: 'dnipro', label: t.packPop },
+{ id: 'beer', label: t.packHistory },
+{ id: 'inventions_facts', label: t.packScience },
+{ id: 'custom', label: t.packCustom }
+];
 
 // PIN SETUP OR LOGIN GATE
 if (!authToken) {
@@ -348,7 +470,7 @@ className="min-h-screen bg-[#120A07] px-4 py-6 text-[#F3E8DC]"
 {t.adminTitle}
 </h1>
 <p className="font-mono text-xs text-[#B6947E]">
-{state.status} · {state.players.length} pl
+{state.status} · {state.players.length} гравц.
 </p>
 </div>
 </div>
@@ -384,7 +506,11 @@ className="min-h-[44px] rounded-xl border border-[#C87544]/50 bg-[#281710] px-4 
 <button
 key={id}
 type="button"
-onClick={() => setTab(id)}
+data-testid={`admin-tab-${id}`}
+onClick={() => {
+setTab(id);
+setConfirmClear(false);
+}}
 className={`min-h-[44px] rounded-xl text-sm font-bold transition-colors ${
 tab === id
 ? 'bg-[#C87544] text-[#140B08]'
@@ -396,44 +522,55 @@ tab === id
 ))}
 </nav>
 
-{/* TAB 1: CABINET SETTINGS */}
+{/* TAB 1: CABINET SETTINGS (UK ONLY + MULTI-SELECT PACKS) */}
 {tab === 'settings' && (
 <form
 onSubmit={handleSaveSettings}
-className="space-y-4 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6"
+className="space-y-5 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6"
 >
-<div className="grid gap-4 sm:grid-cols-2">
 <div>
-<label className="block text-sm font-bold text-[#D6B8A3]">
-{t.adminLangLabel}
-</label>
-<select
-value={langVal}
-onChange={(e) => setLangVal(e.target.value as Language)}
-className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 text-base font-bold text-[#F3E8DC]"
->
-<option value="uk">Українська (UK)</option>
-<option value="en">English (EN)</option>
-</select>
-</div>
-
-<div>
-<label className="block text-sm font-bold text-[#D6B8A3]">
+<div className="text-sm font-bold text-[#D6B8A3]">
 {t.adminPackLabel}
-</label>
-<select
-value={packVal}
-onChange={(e) => setPackVal(e.target.value as PackId)}
-className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 text-base font-bold text-[#F3E8DC]"
+</div>
+<p className="mt-0.5 text-xs text-[#B6947E]">
+{t.adminPacksHint}
+</p>
+<div
+data-testid="admin-packs-multiselect"
+className="mt-2.5 grid gap-2.5 sm:grid-cols-2"
 >
-<option value="all">{t.packAll}</option>
-<option value="dnipro">{t.packPop}</option>
-<option value="beer">{t.packHistory}</option>
-<option value="inventions_facts">{t.packScience}</option>
-<option value="custom">{t.packCustom}</option>
-</select>
+{packOptions.map((opt) => {
+const checked = enabledPacks.includes(opt.id);
+const count = packCounts[opt.id] || 0;
+return (
+<label
+key={opt.id}
+data-testid={`admin-pack-${opt.id}`}
+className={`flex cursor-pointer items-center justify-between rounded-xl border-2 px-4 py-3 text-sm font-bold transition-colors ${
+checked
+? 'border-[#2DD4BF]/80 bg-[#14342F] text-[#F3E8DC]'
+: 'border-[#C87544]/35 bg-[#110906] text-[#B6947E]'
+}`}
+>
+<span className="flex items-center gap-2.5">
+<input
+type="checkbox"
+checked={checked}
+onChange={() => togglePack(opt.id)}
+className="h-5 w-5 accent-[#2DD4BF]"
+/>
+<span>{opt.label}</span>
+</span>
+<span className="font-mono text-xs font-black text-[#E3A074] tabular-nums">
+{count}
+</span>
+</label>
+);
+})}
+</div>
 </div>
 
+<div className="grid gap-4 sm:grid-cols-2">
 <div>
 <label className="block text-sm font-bold text-[#D6B8A3]">
 {t.adminAfkIdleLabel}
@@ -476,24 +613,15 @@ className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[
 />
 </div>
 
-<div className="flex flex-col justify-center gap-3 pt-2">
-<label className="flex items-center gap-2.5 text-sm font-bold text-[#F3E8DC]">
+<div className="flex items-center pt-5">
+<label className="flex cursor-pointer items-center gap-2.5 text-sm font-bold text-[#F3E8DC]">
 <input
 type="checkbox"
 checked={soundMuted}
 onChange={(e) => setSoundMuted(e.target.checked)}
-className="h-5 w-5"
+className="h-5 w-5 accent-[#2DD4BF]"
 />
 {t.adminMuteAudio}
-</label>
-<label className="flex items-center gap-2.5 text-sm font-bold text-[#F3E8DC]">
-<input
-type="checkbox"
-checked={prioCustom}
-onChange={(e) => setPrioCustom(e.target.checked)}
-className="h-5 w-5"
-/>
-{t.adminPrioritizeCustom}
 </label>
 </div>
 </div>
@@ -517,6 +645,7 @@ className="mt-1.5 w-full min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[
 <div className="flex items-center gap-4 pt-2">
 <button
 type="submit"
+data-testid="admin-save-settings-btn"
 className="min-h-[48px] rounded-xl border-2 border-[#5EEAD4] bg-[#155248] px-6 text-base font-black text-[#F3E8DC]"
 >
 {t.adminSaveSettings}
@@ -530,22 +659,52 @@ className="min-h-[48px] rounded-xl border-2 border-[#5EEAD4] bg-[#155248] px-6 t
 </form>
 )}
 
-{/* TAB 2: TOP-15 LEADERBOARD MANAGEMENT */}
+{/* TAB 2: TOP-15 LEADERBOARD (INLINE RENAME + CLEAR CONFIRM) */}
 {tab === 'records' && (
 <div className="space-y-4 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6">
-<div className="flex flex-wrap gap-3">
+<div className="flex flex-wrap items-center gap-3">
+{!confirmClear ? (
 <button
 type="button"
-onClick={() => adminCall({ type: 'clear_leaderboard' })}
+data-testid="admin-clear-records-btn"
+onClick={() => setConfirmClear(true)}
 className="min-h-[44px] rounded-xl border border-rose-400/70 bg-[#3B141C] px-4 text-sm font-bold text-rose-200"
 >
 {t.adminClearRecords}
 </button>
+) : (
+<div
+data-testid="admin-clear-confirm-bar"
+className="flex flex-wrap items-center gap-2.5 rounded-xl border-2 border-rose-400 bg-[#3B141C] px-3.5 py-2"
+>
+<span className="text-sm font-bold text-rose-100">
+{t.adminClearConfirmText}
+</span>
 <button
 type="button"
-onClick={() =>
-adminCall({ type: 'seed_demo_leaderboard' })
-}
+data-testid="admin-clear-confirm-yes"
+onClick={handleConfirmClearRecords}
+className="min-h-[38px] rounded-lg bg-rose-600 px-3.5 text-xs font-black text-white"
+>
+{t.adminClearConfirmYes}
+</button>
+<button
+type="button"
+data-testid="admin-clear-confirm-no"
+onClick={() => setConfirmClear(false)}
+className="min-h-[38px] rounded-lg border border-[#C87544]/60 bg-[#1D110C] px-3.5 text-xs font-bold text-[#D6B8A3]"
+>
+{t.adminCancelBtn}
+</button>
+</div>
+)}
+
+<button
+type="button"
+onClick={() => {
+setConfirmClear(false);
+adminCall({ type: 'seed_demo_leaderboard' });
+}}
 className="min-h-[44px] rounded-xl border border-[#C87544]/70 bg-[#2C1910] px-4 text-sm font-bold text-[#E3A074]"
 >
 {t.adminRestoreDemo}
@@ -553,23 +712,76 @@ className="min-h-[44px] rounded-xl border border-[#C87544]/70 bg-[#2C1910] px-4 
 </div>
 
 <div className="space-y-2">
-{state.leaderboard.map((row, idx) => (
+{state.leaderboard.map((row, idx) => {
+const isEditing = editingId === row.id;
+return (
 <div
 key={row.id}
-className="flex items-center justify-between rounded-xl border border-[#C87544]/30 bg-[#140B08] px-4 py-2.5 font-mono text-sm tabular-nums"
+data-testid={`admin-record-row-${idx}`}
+className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C87544]/30 bg-[#140B08] px-4 py-2.5 font-mono text-sm tabular-nums"
 >
-<div className="flex items-center gap-3">
-<span className="w-6 font-black text-[#E3A074]">
+<div className="flex min-w-0 flex-1 items-center gap-3">
+<span className="w-7 shrink-0 font-black text-[#E3A074]">
 #{idx + 1}
 </span>
-<span className="font-sans font-bold text-[#F3E8DC]">
+{isEditing ? (
+<div className="flex min-w-0 flex-1 items-center gap-2">
+<input
+type="text"
+maxLength={24}
+data-testid="admin-rename-input"
+value={editingName}
+onChange={(e) => setEditingName(e.target.value)}
+onKeyDown={(e) => {
+if (e.key === 'Enter') {
+e.preventDefault();
+handleSaveRename(row.id);
+} else if (e.key === 'Escape') {
+setEditingId(null);
+}
+}}
+className="min-h-[36px] w-full max-w-[220px] rounded-lg border border-[#2DD4BF] bg-[#110906] px-2.5 font-sans text-sm font-bold text-[#F3E8DC]"
+/>
+<button
+type="button"
+data-testid="admin-rename-save"
+onClick={() => handleSaveRename(row.id)}
+className="min-h-[36px] rounded-lg border border-[#5EEAD4] bg-[#155248] px-3 font-sans text-xs font-black text-[#F3E8DC]"
+>
+{t.adminSaveBtn}
+</button>
+<button
+type="button"
+onClick={() => setEditingId(null)}
+className="min-h-[36px] rounded-lg border border-[#C87544]/50 px-2.5 font-sans text-xs font-bold text-[#D6B8A3]"
+>
+✕
+</button>
+</div>
+) : (
+<span className="truncate font-sans font-bold text-[#F3E8DC]">
 {row.name}
 </span>
+)}
 </div>
-<div className="flex items-center gap-4">
+
+<div className="flex items-center gap-2.5">
 <span className="font-black text-[#5EEAD4]">
 {row.score}
 </span>
+{!isEditing && (
+<button
+type="button"
+data-testid={`admin-rename-btn-${idx}`}
+onClick={() => {
+setEditingId(row.id);
+setEditingName(row.name);
+}}
+className="rounded-lg border border-[#C87544]/60 bg-[#26150E] px-2.5 py-1 font-sans text-xs font-bold text-[#E3A074]"
+>
+{t.adminEditBtn}
+</button>
+)}
 <button
 type="button"
 aria-label={`Delete ${row.name}`}
@@ -585,39 +797,112 @@ className="rounded-lg border border-rose-400/50 px-2.5 py-1 text-xs font-bold te
 </button>
 </div>
 </div>
-))}
+);
+})}
 </div>
 </div>
 )}
 
-{/* TAB 3: CUSTOM EVENT CARDS */}
+{/* TAB 3: CUSTOM CARDS + REMOTE ENCRYPTED PACK SYNC */}
 {tab === 'cards' && (
 <div className="space-y-5 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D110C] p-6">
 <form
+onSubmit={handleRemoteSync}
+data-testid="admin-sync-form"
+className="space-y-3 rounded-2xl border-2 border-[#38BDF8]/55 bg-[#121922] p-4"
+>
+<div>
+<h2 className="font-display text-lg font-black text-[#7DD3FC]">
+{t.adminSyncTitle}
+</h2>
+<p className="mt-1 text-xs leading-relaxed text-[#D6B8A3]">
+{t.adminSyncDesc}
+</p>
+</div>
+
+<div className="grid gap-3 sm:grid-cols-12">
+<div className="sm:col-span-7">
+<label className="block text-xs font-bold text-[#D6B8A3]">
+{t.adminSyncUrlLabel}
+</label>
+<input
+type="url"
+data-testid="admin-sync-url"
+value={syncUrl}
+onChange={(e) => setSyncUrl(e.target.value)}
+placeholder="https://yoursite.com/packs/chronograph.cfpx"
+className="mt-1 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/50 bg-[#0D1117] px-3 font-mono text-xs text-[#F3E8DC]"
+/>
+</div>
+
+<div className="sm:col-span-5">
+<label className="block text-xs font-bold text-[#D6B8A3]">
+{t.adminSyncKeyLabel}
+</label>
+<input
+type="password"
+data-testid="admin-sync-key"
+value={syncKey}
+onChange={(e) => setSyncKey(e.target.value)}
+placeholder={hasEnvPackKey ? '•••••••• (.env)' : ''}
+className="mt-1 w-full min-h-[44px] rounded-xl border border-[#38BDF8]/50 bg-[#0D1117] px-3 font-mono text-xs text-[#F3E8DC]"
+/>
+</div>
+</div>
+
+{hasEnvPackKey && (
+<p className="text-xs text-[#7DD3FC]">
+{t.adminSyncKeyFromEnv}
+</p>
+)}
+
+<div className="flex flex-wrap items-center gap-3">
+<button
+type="submit"
+data-testid="admin-sync-btn"
+disabled={syncBusy || !syncUrl.trim()}
+className="min-h-[44px] rounded-xl border-2 border-[#38BDF8] bg-[#0F2F42] px-5 text-sm font-black text-[#F3E8DC] disabled:opacity-45"
+>
+{syncBusy ? t.adminSyncRunning : t.adminSyncBtn}
+</button>
+{syncMsg && (
+<span
+data-testid="admin-sync-msg"
+className={`font-mono text-xs font-bold ${
+syncMsg.ok ? 'text-[#5EEAD4]' : 'text-rose-300'
+}`}
+>
+{syncMsg.text}
+</span>
+)}
+</div>
+</form>
+
+<form
 onSubmit={handleAddCard}
-className="grid gap-3 sm:grid-cols-12"
+className="grid gap-3 border-t border-[#C87544]/30 pt-4 sm:grid-cols-12"
 >
 <input
 type="number"
 min={800}
-max={2030}
+max={2026}
 value={cardYear}
 onChange={(e) => setCardYear(e.target.value)}
-placeholder="Year"
+placeholder="Рік"
 className="min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 font-mono text-base font-bold sm:col-span-3"
 />
 <input
 type="text"
 value={cardTitle}
 onChange={(e) => setCardTitle(e.target.value)}
-placeholder="Event title"
+placeholder="Назва події"
 className="min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 text-base sm:col-span-5"
 />
 <input
 type="text"
 value={cardFact}
 onChange={(e) => setCardFact(e.target.value)}
-placeholder="Short fact (optional)"
+placeholder="Короткий факт (необов’язково)"
 className="min-h-[46px] rounded-xl border border-[#C87544]/60 bg-[#110906] px-3 text-base sm:col-span-4"
 />
 <button
@@ -633,7 +918,7 @@ className="min-h-[46px] rounded-xl border-2 border-[#5EEAD4] bg-[#155248] px-5 t
 rows={3}
 value={bulkText}
 onChange={(e) => setBulkText(e.target.value)}
-placeholder="2007 | First iPhone | Announced by Steve Jobs"
+placeholder="2007 | Перший iPhone | Представлено Стівом Джобсом"
 className="w-full rounded-xl border border-[#C87544]/60 bg-[#110906] p-3 font-mono text-xs text-[#F3E8DC]"
 />
 <button
@@ -684,7 +969,7 @@ className="max-w-md space-y-4 rounded-2xl border-2 border-[#C87544]/50 bg-[#1D11
 </h2>
 {usingEnvPin ? (
 <p className="text-sm text-[#D6B8A3]">
-PIN is managed via ADMIN_PIN environment variable.
+PIN керується через змінну середовища ADMIN_PIN.
 </p>
 ) : (
 <>

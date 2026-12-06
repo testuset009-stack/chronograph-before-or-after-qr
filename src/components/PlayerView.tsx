@@ -575,7 +575,9 @@ data-testid="phone-bank-btn"
 onClick={() => runAction({ type: 'solo_bank' })}
 className="w-full min-h-[64px] rounded-2xl border-2 border-[#5EEAD4] bg-[#155248] text-xl font-black text-[#F3E8DC] active:scale-95"
 >
-{t.bankNowBtn} (+{state.roundBank})
+{t.bankNowBtn} (+{state.roundBank}) ·{' '}
+{state.decisionSecondsLeft}
+{t.afkSecondsUnit}
 </button>
 <button
 type="button"
@@ -595,7 +597,7 @@ className="w-full min-h-[64px] rounded-2xl border-2 border-[#C87544] bg-[#361D12
 >
 {state.cardsPlayed >= state.targetCards
 ? t.summaryBtn
-: t.nextCardBtn}
+: `${t.nextCardBtn} · ${state.decisionSecondsLeft}${t.afkSecondsUnit}`}
 </button>
 )}
 </div>

@@ -237,14 +237,10 @@ state.phase === 'RESULT_SOLO_WIN'
 : 'idle';
 
 const activeCardTitle = state.currentCard
-? lang === 'en'
-? state.currentCard.title_en
-: state.currentCard.title_uk
+? state.currentCard.title_uk
 : '';
 const activeCardFact = state.currentCard
-? lang === 'en'
-? state.currentCard.fact_en
-: state.currentCard.fact_uk
+? state.currentCard.fact_uk
 : '';
 
 return (
@@ -343,6 +339,49 @@ width: `${Math.max(
 Math.min(
 100,
 (state.turnSecondsLeft /
+Math.max(1, state.settings.turnTimerSec)) *
+100
+)
+)}%`
+}}
+/>
+</div>
+</div>
+)}
+{state.mode === 'solo' &&
+isSoloResult &&
+state.cardsPlayed < state.targetCards && (
+<div
+data-testid="tv-decision-timer"
+className={`flex items-center gap-3 rounded-xl border-2 px-5 py-2 font-mono tabular-nums ${
+state.decisionSecondsLeft <= 5
+? 'border-[#FB7185] bg-[#3B141C] text-[#FDA4AF] animate-timer-urgent'
+: 'border-[#2DD4BF]/75 bg-[#14342F] text-[#5EEAD4]'
+}`}
+>
+<span className="text-sm font-bold tracking-wider text-[#D6B8A3]">
+{state.phase === 'RESULT_SOLO_WIN' &&
+state.roundBank > 0
+? t.autoBankTimerLabel
+: t.autoNextTimerLabel}
+</span>
+<span className="text-3xl font-black">
+{String(state.decisionSecondsLeft).padStart(2, '0')}
+{t.afkSecondsUnit}
+</span>
+<div className="h-2.5 w-24 overflow-hidden rounded-full bg-[#120A07]">
+<div
+className={`h-full transition-all duration-700 ease-linear ${
+state.decisionSecondsLeft <= 5
+? 'bg-[#FB7185]'
+: 'bg-[#5EEAD4]'
+}`}
+style={{
+width: `${Math.max(
+0,
+Math.min(
+100,
+(state.decisionSecondsLeft /
 Math.max(1, state.settings.turnTimerSec)) *
 100
 )
